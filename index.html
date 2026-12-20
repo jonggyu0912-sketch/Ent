@@ -1,0 +1,2833 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEX AGENCY : AI 종합 엔터테인먼트 시뮬레이션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0d0e11',
+            surface: '#15171c',
+            panel: '#1e2128',
+            borderline: '#2a2e37',
+            ink: '#f1f3f5',
+            muted: '#9aa0a6',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0d0e11;
+      color: #f1f3f5;
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d0e11; }
+    ::-webkit-scrollbar-thumb { background: #2a2e37; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f4552; }
+
+    /* Grade Badge Styling */
+    .grade-E { background: #262930; color: #9aa0a6; border-color: #3a3f4b; }
+    .grade-D { background: #1e2824; color: #7bc4a4; border-color: #2c4239; }
+    .grade-C { background: #1a2636; color: #68a8f0; border-color: #294161; }
+    .grade-B { background: #271f38; color: #b58ef5; border-color: #423266; }
+    .grade-A { background: #362419; color: #f59e56; border-color: #5e3b24; }
+    .grade-S { background: #381c24; color: #f7688a; border-color: #6b293b; }
+    .grade-SS { background: #362c14; color: #f5cb5c; border-color: #6b5420; }
+    .grade-SSS {
+      background: linear-gradient(135deg, #2b2416 0%, #3d2c14 50%, #241c33 100%);
+      color: #fff3c4;
+      border-color: #d4af37;
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+    }
+
+    @keyframes pulseLine {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+    .loading-pulse { animation: pulseLine 1.4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian text-ink selection:bg-white selection:text-black">
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-obsidian/95 backdrop-blur border-b border-borderline">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded bg-ink text-obsidian font-extrabold text-sm flex items-center justify-center tracking-tighter">AX</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="hdr-agency-name" class="text-sm sm:text-base font-bold tracking-tight cursor-pointer hover:underline" onclick="openRenameModal()" title="클릭하여 기획사명 변경">네오필드 엔터테인먼트</h1>
+            <span id="hdr-tier-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-panel border border-borderline text-muted">TIER 1 · 지하 단칸방</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-muted mt-0.5">
+            <span id="hdr-date" class="font-medium text-ink">2026년 1월</span>
+            <span>|</span>
+            <span id="hdr-api-status" class="text-[11px]">로컬 시뮬레이션</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Metrics -->
+      <div class="flex items-center gap-4 sm:gap-6">
+        <div class="text-right">
+          <div class="text-[10px] uppercase tracking-wider text-muted">보유 자금</div>
+          <div id="hdr-cash" class="text-sm sm:text-base font-bold tabular-nums">3,000만 원</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] uppercase tracking-wider text-muted">회사 명성</div>
+          <div id="hdr-rep" class="text-sm sm:text-base font-bold tabular-nums">0</div>
+        </div>
+        <button id="btn-next-month" onclick="advanceMonth()" class="px-4 py-2 rounded bg-ink text-obsidian font-bold text-xs sm:text-sm hover:bg-neutral-200 active:scale-[0.98] transition">
+          다음 달 진행
+        </button>
+      </div>
+    </div>
+
+    <!-- 4-Tab Navigation -->
+    <nav class="max-w-7xl mx-auto px-4 flex border-t border-borderline/60 overflow-x-auto">
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-ink text-ink whitespace-nowrap">본부</button>
+      <button data-tab="artists" onclick="switchTab('artists')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-muted hover:text-ink whitespace-nowrap">아티스트</button>
+      <button data-tab="activities" onclick="switchTab('activities')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-muted hover:text-ink whitespace-nowrap">활동·제작</button>
+      <button data-tab="industry" onclick="switchTab('industry')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-muted hover:text-ink whitespace-nowrap">업계·설정</button>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+    <!-- Rendered dynamically by JS -->
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Global Modal Backdrop -->
+  <div id="modal-root" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div id="modal-box" class="bg-surface border border-borderline rounded-lg max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+      <!-- Modal content injected here -->
+    </div>
+  </div>
+
+  <!-- Hidden file input for manual portrait upload -->
+  <input type="file" id="portrait-upload-input" accept="image/*" class="hidden" />
+
+  <script>
+    /* =========================================================================
+       1. LAYER 0: EXACT BALANCE CONSTANTS & DETERMINISTIC ENGINE
+       ========================================================================= */
+    const GRADES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+    const GRADE_POWER = { E: 10, D: 22, C: 36, B: 52, A: 70, S: 85, SS: 95, SSS: 100 };
+    const GRADE_STAT_RANGE = {
+      E: [15, 29], D: [30, 44], C: [45, 59], B: [60, 72],
+      A: [73, 83], S: [84, 91], SS: [92, 96], SSS: [97, 100]
+    };
+    const GRADE_SIGNING_FEE = {
+      E: 1_000_000, D: 3_000_000, C: 10_000_000, B: 30_000_000,
+      A: 100_000_000, S: 500_000_000, SS: 2_000_000_000, SSS: 10_000_000_000
+    };
+
+    const AGENCY_TIERS = {
+      1: {
+        tier: 1, name: '지하 단칸방', upgradeCost: 0, reqRep: 0,
+        fixedUpkeep: 2_500_000, artistUpkeep: 800_000, maxArtists: 4, maxPds: 1, scoutCost: 1_000_000,
+        reqText: '시작 단계', unlocks: '버스킹, 지역 행사, 독립 단역, 저예산 싱글'
+      },
+      2: {
+        tier: 2, name: '신생 소형사', upgradeCost: 100_000_000, reqRep: 500,
+        fixedUpkeep: 12_000_000, artistUpkeep: 1_500_000, maxArtists: 8, maxPds: 2, scoutCost: 3_000_000,
+        reqText: '데뷔 아티스트 1명(팀) 이상', unlocks: '서바이벌 오디션, 소극장 콘서트, 웹드라마'
+      },
+      3: {
+        tier: 3, name: '중소 엔터', upgradeCost: 800_000_000, reqRep: 3_000,
+        fixedUpkeep: 50_000_000, artistUpkeep: 3_000_000, maxArtists: 15, maxPds: 4, scoutCost: 10_000_000,
+        reqText: 'B급 이상 2명 + 음원 Top 50 또는 드라마 조연 이상 1회', unlocks: '올림픽홀, 지상파/케이블 드라마, 중급 영화'
+      },
+      4: {
+        tier: 4, name: '국내 메이저', upgradeCost: 5_000_000_000, reqRep: 15_000,
+        fixedUpkeep: 200_000_000, artistUpkeep: 6_000_000, maxArtists: 25, maxPds: 7, scoutCost: 30_000_000,
+        reqText: 'A급 이상 3명 + 음원 1위 / 올림픽홀 매진 / 시청률 10% 중 1회', unlocks: '체조경기장, 대작 영화, 유료 팬 플랫폼 구독 수익'
+      },
+      5: {
+        tier: 5, name: '아시아 톱 레이블', upgradeCost: 30_000_000_000, reqRep: 60_000,
+        fixedUpkeep: 800_000_000, artistUpkeep: 12_000_000, maxArtists: 40, maxPds: 12, scoutCost: 100_000_000,
+        reqText: 'S급 이상 3명 + 체조경기장 매진 또는 연말 대상 1회', unlocks: '도쿄돔 투어, 글로벌 OTT 오리지널'
+      },
+      6: {
+        tier: 6, name: '글로벌 메가 엔터', upgradeCost: 150_000_000_000, reqRep: 250_000,
+        fixedUpkeep: 2_500_000_000, artistUpkeep: 25_000_000, maxArtists: 80, maxPds: 20, scoutCost: 300_000_000,
+        reqText: 'SS급 이상 2명 + 도쿄돔 성공 + 글로벌 1위 또는 국제영화제 수상', unlocks: 'SSS급 해금, 글로벌 스타디움 투어, 라이벌 M&A'
+      }
+    };
+
+    const SCOUT_GRADE_WEIGHTS = {
+      1: { E: 55.0, D: 35.0, C: 10.0, B: 0, A: 0, S: 0, SS: 0, SSS: 0 },
+      2: { E: 25.0, D: 40.0, C: 27.0, B: 8.0, A: 0, S: 0, SS: 0, SSS: 0 },
+      3: { E: 10.0, D: 25.0, C: 38.0, B: 22.0, A: 5.0, S: 0, SS: 0, SSS: 0 },
+      4: { E: 3.0, D: 12.0, C: 30.0, B: 35.0, A: 17.5, S: 2.5, SS: 0, SSS: 0 },
+      5: { E: 0, D: 5.0, C: 18.0, B: 35.0, A: 30.0, S: 11.0, SS: 1.0, SSS: 0 },
+      6: { E: 0, D: 0, C: 10.0, B: 28.0, A: 38.0, S: 20.0, SS: 3.9, SSS: 0.1 }
+    };
+
+    const PRODUCER_COSTS = {
+      E:   { reqTier: 1, reqRep: 0,       extFee: 1_500_000,     salary: 2_000_000 },
+      D:   { reqTier: 1, reqRep: 0,       extFee: 4_000_000,     salary: 3_500_000 },
+      C:   { reqTier: 2, reqRep: 500,     extFee: 12_000_000,    salary: 6_000_000 },
+      B:   { reqTier: 3, reqRep: 3_000,   extFee: 35_000_000,    salary: 12_000_000 },
+      A:   { reqTier: 4, reqRep: 15_000,  extFee: 100_000_000,   salary: 25_000_000 },
+      S:   { reqTier: 5, reqRep: 60_000,  extFee: 350_000_000,   salary: 60_000_000 },
+      SS:  { reqTier: 5, reqRep: 100_000, extFee: 1_200_000_000, salary: 150_000_000 },
+      SSS: { reqTier: 6, reqRep: 250_000, extFee: 4_000_000_000, salary: 0 }
+    };
+
+    const PRODUCER_WORK_WEIGHTS = {
+      E:   { E: 60.0, D: 32.0, C: 7.5,  B: 0.5,  A: 0,    S: 0,    SS: 0,    SSS: 0 },
+      D:   { E: 20.0, D: 50.0, C: 25.0, B: 4.5,  A: 0.5,  S: 0,    SS: 0,    SSS: 0 },
+      C:   { E: 5.0,  D: 20.0, C: 48.0, B: 22.0, A: 4.5,  S: 0.5,  SS: 0,    SSS: 0 },
+      B:   { E: 0,    D: 5.0,  C: 20.0, B: 46.0, A: 23.0, S: 5.5,  SS: 0.5,  SSS: 0 },
+      A:   { E: 0,    D: 0,    C: 4.0,  B: 18.0, A: 46.0, S: 26.0, SS: 5.5,  SSS: 0.5 },
+      S:   { E: 0,    D: 0,    C: 0,    B: 3.0,  A: 17.0, S: 48.0, SS: 27.0, SSS: 5.0 },
+      SS:  { E: 0,    D: 0,    C: 0,    B: 0,    A: 3.0,  S: 22.0, SS: 55.0, SSS: 20.0 },
+      SSS: { E: 0,    D: 0,    C: 0,    B: 0,    A: 0,    S: 5.0,  SS: 40.0, SSS: 55.0 }
+    };
+
+    const SURVIVAL_ROUNDS = {
+      1: { name: '1단계: 등급 평가', survive: 101, wPerf: 0.80, wEdit: 0.20, wCore: 0.00, scale: 0 },
+      2: { name: '2단계: 그룹 배틀 (11픽)', survive: 60, wPerf: 0.35, wEdit: 0.50, wCore: 0.15, scale: 1.2 },
+      3: { name: '3단계: 포지션 평가 (6픽)', survive: 35, wPerf: 0.45, wEdit: 0.30, wCore: 0.25, scale: 3.5 },
+      4: { name: '4단계: 콘셉트 평가 (2픽)', survive: 20, wPerf: 0.30, wEdit: 0.25, wCore: 0.45, scale: 8.0 },
+      5: { name: '5단계: 파이널 생방송 (1픽)', survive: 11, wPerf: 0.20, wEdit: 0.15, wCore: 0.65, scale: 22.0 }
+    };
+
+    const CONCERT_VENUES = {
+      1: { tier: 1, name: '소극장', reqTier: 2, capacity: 500, ticketPrice: 66_000, mdSpend: 25_000, rentalCost: 15_000_000, recFandom: 2_500, allowStream: false },
+      2: { tier: 2, name: '올림픽홀', reqTier: 3, capacity: 3_000, ticketPrice: 110_000, mdSpend: 35_000, rentalCost: 140_000_000, recFandom: 15_000, allowStream: false },
+      3: { tier: 3, name: '체조경기장', reqTier: 4, capacity: 15_000, ticketPrice: 154_000, mdSpend: 50_000, rentalCost: 900_000_000, recFandom: 75_000, allowStream: true },
+      4: { tier: 4, name: '도쿄돔', reqTier: 5, capacity: 55_000, ticketPrice: 180_000, mdSpend: 70_000, rentalCost: 4_000_000_000, recFandom: 275_000, allowStream: true },
+      5: { tier: 5, name: '글로벌 스타디움', reqTier: 6, capacity: 70_000, ticketPrice: 240_000, mdSpend: 90_000, rentalCost: 7_500_000_000, recFandom: 400_000, allowStream: true }
+    };
+
+    const ACTING_FORMATS = {
+      WEB_DRAMA:      { label: '웹드라마', reqTier: 1, type: 'DRAMA', payMult: 0.4, episodes: 10 },
+      CABLE:          { label: '케이블·종편 드라마', reqTier: 2, type: 'DRAMA', payMult: 1.0, episodes: 16 },
+      TERRESTRIAL:    { label: '지상파 미니시리즈', reqTier: 3, type: 'DRAMA', payMult: 1.1, episodes: 16 },
+      GLOBAL_OTT:     { label: '글로벌 OTT 오리지널', reqTier: 4, type: 'DRAMA', payMult: 1.6, episodes: 8 },
+      INDIE_MOVIE:    { label: '독립·예술 영화', reqTier: 1, type: 'MOVIE', bep: 50_000, maxCap: 800_000, payMult: 0.5 },
+      MID_MOVIE:      { label: '중급 상업 영화', reqTier: 3, type: 'MOVIE', bep: 1_800_000, maxCap: 7_000_000, payMult: 1.0 },
+      TENTPOLE_MOVIE: { label: '대작 텐트폴 영화', reqTier: 4, type: 'MOVIE', bep: 4_500_000, maxCap: 15_000_000, payMult: 1.3 }
+    };
+
+    const ROLE_WEIGHTS = {
+      EXTRA:       { label: '단역', mult: 0.10 },
+      SUPPORTING:  { label: '조연', mult: 0.35 },
+      SECOND_LEAD: { label: '서브주연', mult: 0.65 },
+      LEAD:        { label: '주연', mult: 1.00 }
+    };
+
+    const ACTOR_PAY_BY_GRADE = {
+      E:   { dramaEp: 500_000,     movieBase: 5_000_000,     running: 0 },
+      D:   { dramaEp: 1_500_000,   movieBase: 15_000_000,    running: 0 },
+      C:   { dramaEp: 4_000_000,   movieBase: 40_000_000,    running: 0 },
+      B:   { dramaEp: 12_000_000,  movieBase: 100_000_000,   running: 0 },
+      A:   { dramaEp: 35_000_000,  movieBase: 300_000_000,   running: 200 },
+      S:   { dramaEp: 100_000_000, movieBase: 800_000_000,   running: 500 },
+      SS:  { dramaEp: 250_000_000, movieBase: 1_500_000_000, running: 800 },
+      SSS: { dramaEp: 500_000_000, movieBase: 3_000_000_000, running: 1200 }
+    };
+
+    const FIXED_RIVALS_SEED = [
+      { id: 'riv_1', name: '하이퍼노바 뮤직', specialty: '글로벌 퍼포먼스·힙합 아이돌', tier: 5, valuation: 45_000_000_000, flagship: 'VORTEX (S급)', acquired: false },
+      { id: 'riv_2', name: '루나틱 픽쳐스', specialty: '정통 배우 매니지먼트·영화', tier: 4, valuation: 22_000_000_000, flagship: '강도현 (S급)', acquired: false },
+      { id: 'riv_3', name: '블룸 엔터테인먼트', specialty: '청순·비주얼 걸그룹 명가', tier: 4, valuation: 28_000_000_000, flagship: 'SERAPHINE (A급)', acquired: false },
+      { id: 'riv_4', name: '어쿠스틱 하우스', specialty: '음원 강자 발라드·인디 레이블', tier: 3, valuation: 9_000_000_000, flagship: '윤서하 (A급)', acquired: false },
+      { id: 'riv_5', name: '제니스 미디어', specialty: '예능·OTT 크로스오버 종합사', tier: 4, valuation: 18_000_000_000, flagship: '카이로스 (A급)', acquired: false },
+      { id: 'riv_6', name: '크레센트 레이블', specialty: '신흥 중소 다크호스', tier: 2, valuation: 3_500_000_000, flagship: 'MIST (B급)', acquired: false }
+    ];
+
+    const EXTERNAL_PDS = [
+      { id: 'ext_e', name: '김도윤', grade: 'E', specialty: '인디·저예산 비트메이커' },
+      { id: 'ext_d', name: '박지훈', grade: 'D', specialty: '신진 팝 작곡가' },
+      { id: 'ext_c', name: '이하늘', grade: 'C', specialty: '트렌디 댄스·신스팝 PD' },
+      { id: 'ext_b', name: '정수민', grade: 'B', specialty: '중소 히트메이커' },
+      { id: 'ext_a', name: '강태오', grade: 'A', specialty: '차트 올킬 스타 프로듀서' },
+      { id: 'ext_s', name: '서진혁', grade: 'S', specialty: '아시아 톱 총괄 프로듀서' },
+      { id: 'ext_ss', name: '테디 강', grade: 'SS', specialty: '글로벌 메가 히트메이커' },
+      { id: 'ext_sss', name: '마에스트로 K', grade: 'SSS', specialty: '시대의 전설적 거장' }
+    ];
+
+    /* =========================================================================
+       2. UTILITY HELPERS & FORMATTERS
+       ========================================================================= */
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const randRange = (min, max) => min + Math.random() * (max - min);
+    const uid = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+    function weightedPick(weightMap) {
+      const entries = Object.entries(weightMap).filter(([, w]) => w > 0);
+      const total = entries.reduce((sum, [, w]) => sum + w, 0);
+      let r = Math.random() * total;
+      for (const [key, w] of entries) {
+        r -= w;
+        if (r <= 0) return key;
+      }
+      return entries[entries.length - 1][0];
+    }
+
+    function formatKRW(amount) {
+      const sign = amount < 0 ? '-' : '';
+      const abs = Math.abs(Math.round(amount));
+      if (abs >= 100_000_000) {
+        const eok = Math.floor(abs / 100_000_000);
+        const man = Math.floor((abs % 100_000_000) / 10_000);
+        return man > 0 ? `${sign}${eok.toLocaleString()}억 ${man.toLocaleString()}만 원` : `${sign}${eok.toLocaleString()}억 원`;
+      }
+      if (abs >= 10_000) {
+        return `${sign}${Math.floor(abs / 10_000).toLocaleString()}만 원`;
+      }
+      return `${sign}${abs.toLocaleString()}원`;
+    }
+
+    function evaluateSynergy(artistGrade, workGrade) {
+      const aIdx = GRADES.indexOf(artistGrade);
+      const wIdx = GRADES.indexOf(workGrade);
+      if (aIdx >= 5 && wIdx >= 5) return { tag: 'SYNDROME_HIT', label: '시대적 신드롬', scoreBonus: 18, fandomMult: 2.5 };
+      if (wIdx - aIdx >= 2) return { tag: 'UNDERDOG_MASTERPIECE', label: '명곡/작품빨 역주행', scoreBonus: 12, fandomMult: 2.0 };
+      if (aIdx - wIdx >= 2) return { tag: 'WASTED_TALENT', label: '인재 낭비 혹평', scoreBonus: -15, fandomMult: 0.6 };
+      return { tag: 'STANDARD', label: '표준 시너지', scoreBonus: 0, fandomMult: 1.0 };
+    }
+
+    function getCoreStatAvg(artist) {
+      if (artist.track === 'ACTOR') {
+        const a = artist.stats.acting;
+        return Math.round((a.expression + a.diction + a.immersion) / 3);
+      }
+      const m = artist.stats.music;
+      return Math.round((m.vocal + m.dance + m.rap) / 3);
+    }
+
+    function gradeFromAvg(avg, maxPotential) {
+      let g = 'E';
+      for (const gr of GRADES) {
+        if (avg >= GRADE_STAT_RANGE[gr][0]) g = gr;
+      }
+      const maxIdx = GRADES.indexOf(maxPotential);
+      const curIdx = GRADES.indexOf(g);
+      return GRADES[Math.min(curIdx, maxIdx)];
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const border = type === 'error' ? 'border-red-500/70 text-red-200' : type === 'success' ? 'border-emerald-500/70 text-emerald-200' : 'border-borderline text-ink';
+      el.className = `pointer-events-auto bg-panel border ${border} px-4 py-3 rounded shadow-xl text-xs sm:text-sm font-medium transition-all`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    /* =========================================================================
+       3. INDEXEDDB MEDIA CACHE (LAYER 2 PORTRAITS & JACKETS)
+       ========================================================================= */
+    const MediaDB = {
+      db: null,
+      cache: new Map(),
+      async init() {
+        return new Promise((resolve) => {
+          try {
+            const req = indexedDB.open('ApexAgencyMediaDB', 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('images')) {
+                db.createObjectStore('images', { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = (e) => {
+              this.db = e.target.result;
+              this.loadAllToMemory().then(resolve);
+            };
+            req.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        });
+      },
+      async loadAllToMemory() {
+        if (!this.db) return;
+        return new Promise((resolve) => {
+          const tx = this.db.transaction('images', 'readonly');
+          const store = tx.objectStore('images');
+          const req = store.getAll();
+          req.onsuccess = () => {
+            (req.result || []).forEach(item => this.cache.set(item.id, item.dataUrl));
+            resolve();
+          };
+          req.onerror = () => resolve();
+        });
+      },
+      async save(id, dataUrl) {
+        const compressed = await compressDataUrl(dataUrl, 768, 0.82);
+        this.cache.set(id, compressed);
+        if (!this.db) return compressed;
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction('images', 'readwrite');
+            tx.objectStore('images').put({ id, dataUrl: compressed });
+            tx.oncomplete = () => resolve(compressed);
+            tx.onerror = () => resolve(compressed);
+          } catch {
+            resolve(compressed);
+          }
+        });
+      },
+      get(id) {
+        return id ? this.cache.get(id) || null : null;
+      },
+      async clear() {
+        this.cache.clear();
+        if (!this.db) return;
+        return new Promise((resolve) => {
+          const tx = this.db.transaction('images', 'readwrite');
+          tx.objectStore('images').clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+    };
+
+    function compressDataUrl(dataUrl, maxDim = 768, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          try {
+            const webp = canvas.toDataURL('image/webp', quality);
+            resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    /* =========================================================================
+       4. LAYER 1 & 2: GEMINI API ENGINE WITH EXPONENTIAL BACKOFF & FALLBACK
+       ========================================================================= */
+    const GeminiEngine = {
+      getApiKey() {
+        return (state.settings.apiKey || '').trim();
+      },
+      shouldUseAI(isCoreEvent = false) {
+        if (state.settings.apiMode === 'LOCAL') return false;
+        if (state.settings.apiMode === 'SAVER' && !isCoreEvent) return false;
+        return true;
+      },
+      async fetchWithBackoff(url, payload, maxRetries = 2) {
+        let delay = 1000;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (res.ok) return await res.json();
+            if (res.status === 429 || res.status >= 500) {
+              if (attempt < maxRetries) {
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+                continue;
+              }
+            }
+            return null;
+          } catch {
+            if (attempt < maxRetries) {
+              await new Promise(r => setTimeout(r, delay));
+              delay *= 2;
+            } else {
+              return null;
+            }
+          }
+        }
+        return null;
+      },
+      async generateJSON(systemPrompt, userPrompt, isCoreEvent = true) {
+        if (!this.shouldUseAI(isCoreEvent)) return null;
+        const apiKey = this.getApiKey();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: { responseMimeType: 'application/json' }
+        };
+        const result = await this.fetchWithBackoff(url, payload, 2);
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) return null;
+        try {
+          return JSON.parse(text);
+        } catch {
+          return null;
+        }
+      },
+      async generatePortrait(visualDna) {
+        if (state.settings.apiMode === 'LOCAL') return null;
+        const apiKey = this.getApiKey();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`;
+        const prompt = `${visualDna}, official Korean entertainment agency artist profile photo, clean solid light-gray studio backdrop, soft beauty dish lighting, 85mm portrait lens, natural skin texture, minimal makeup, looking directly at camera, DSLR photorealistic, high editorial quality, no text, no watermark`;
+        const payload = {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+        };
+        const result = await this.fetchWithBackoff(url, payload, 1);
+        const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+        if (!part?.inlineData?.data) return null;
+        return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+      },
+      async generateConceptPhoto(visualDna, conceptEn, referenceDataUrl = null) {
+        if (state.settings.apiMode === 'LOCAL') return null;
+        const apiKey = this.getApiKey();
+        const model = referenceDataUrl ? 'gemini-3.1-flash-image' : 'gemini-3.1-flash-lite-image';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const parts = [];
+        if (referenceDataUrl && referenceDataUrl.includes('base64,')) {
+          const [meta, b64] = referenceDataUrl.split('base64,');
+          const mime = meta.match(/data:(.*?);/)?.[1] || 'image/webp';
+          parts.push({
+            text: `Maintain the exact facial identity, eye shape, nose, and bone structure of the Korean artist in the reference photo. Change only styling, hair styling, wardrobe, lighting, and setting to match this editorial concept: ${conceptEn}. Photorealistic, high-fashion Korean entertainment album jacket or drama still cut, no text, no watermark.`
+          });
+          parts.push({ inlineData: { mimeType: mime, data: b64 } });
+        } else {
+          parts.push({
+            text: `${visualDna}, editorial Korean entertainment album jacket or drama still cut, ${conceptEn}, cinematic lighting, DSLR photorealistic, no text, no watermark`
+          });
+        }
+        const payload = {
+          contents: [{ role: 'user', parts }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+        };
+        const result = await this.fetchWithBackoff(url, payload, 1);
+        const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+        if (!part?.inlineData?.data) return null;
+        return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+      }
+    };
+
+    /* =========================================================================
+       5. PROCEDURAL KOREAN FALLBACK GENERATORS (ZERO DEAD-ENDS)
+       ========================================================================= */
+    const LAST_NAMES = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '류', '전'];
+    const FIRST_F = ['서윤', '하린', '지안', '채원', '민지', '수아', '유진', '다현', '소희', '예린', '시은', '나연', '아린', '지우', '하은', '세아'];
+    const FIRST_M = ['도현', '시우', '하준', '서준', '민재', '지훈', '현우', '건우', '태오', '유찬', '진혁', '재민', '성현', '은우', '지호', '준영'];
+    const TRAIT_KEYWORDS = [
+      '승부욕 강함', '무대 체질', '예민한 완벽주의', '타고난 리더십', '4차원 예능감',
+      '강철 멘탈', '연습 벌레', '카메라 장악력', '팀워크 중시', '자유로운 영혼', '냉철한 분석가'
+    ];
+    const SONG_TITLES = [
+      '네온 아래 마지막 계절', '새벽 3시의 주파수', '유리구두의 반란', '무채색 도시', '잔향 (Afterglow)',
+      '불완전한 궤도', '심야 고속도로', '블랙 벨벳', '별빛의 역설', '초록빛 신호등', '미드나잇 아카이브', '단 하나의 정답'
+    ];
+    const SONG_GENRES = ['신스팝 / 시티팝', '얼터너티브 R&B', '하이퍼팝 / 댄스', '어쿠스틱 발라드', '힙합 / 트랩', '모던 록 / 밴드'];
+    const SCRIPT_TITLES = [
+      '붉은 새벽의 증인', '서울 2049', '우리가 놓친 계절', '재벌가 막내 변호사', '심야 응급실',
+      '마지막 오케스트라', '익명의 목격자', '겨울 바다의 편지', '그림자 수사대', '그해 여름의 거짓말'
+    ];
+
+    function buildVisualDna(gender, age) {
+      const fStyles = [
+        'slender oval face, sharp cat-like dark brown eyes, subtle aegyo-sal, straight nose, shoulder-length jet-black hime-cut hair, fair neutral skin tone, chic aloof aura',
+        'soft round-oval face, bright deer-like eyes, warm natural smile, long wavy dark brown hair, clear porcelain skin, pure youthful aura',
+        'defined jawline, charismatic monolid eyes, sleek high ponytail, cool-toned clear skin, modern high-fashion editorial aura'
+      ];
+      const mStyles = [
+        'sharp sculpted jawline, deep-set charismatic dark eyes, straight nose bridge, textured dark comma hair, clear fair skin, cool actor aura',
+        'soft boyish features, expressive warm eyes, neat layered black hair, natural athletic build, clean youthful idol aura',
+        'refined facial proportions, intense gaze, slightly wavy dark brown hair, monochrome editorial mood, charismatic aura'
+      ];
+      const list = gender === 'F' ? fStyles : mStyles;
+      return `${age}-year-old Korean ${gender === 'F' ? 'female' : 'male'}, ${list[randInt(0, list.length - 1)]}`;
+    }
+
+    function createLocalCandidate(track, currentGrade, potentialGrade) {
+      const gender = Math.random() < 0.55 ? 'F' : 'M';
+      const last = LAST_NAMES[randInt(0, LAST_NAMES.length - 1)];
+      const first = gender === 'F' ? FIRST_F[randInt(0, FIRST_F.length - 1)] : FIRST_M[randInt(0, FIRST_M.length - 1)];
+      const age = track === 'ACTOR' ? randInt(19, 27) : randInt(16, 22);
+      const [minS, maxS] = GRADE_STAT_RANGE[currentGrade];
+      const roll = () => randInt(minS, maxS);
+      const lowRoll = () => randInt(Math.max(12, minS - 12), Math.max(25, maxS - 8));
+
+      const kws = [];
+      while (kws.length < 3) {
+        const k = TRAIT_KEYWORDS[randInt(0, TRAIT_KEYWORDS.length - 1)];
+        if (!kws.includes(k)) kws.push(k);
+      }
+
+      return {
+        id: uid('art'),
+        name: `${last}${first}`,
+        stage_name: first,
+        age,
+        gender,
+        track,
+        status: 'TRAINEE',
+        grade: { current: currentGrade, potential: potentialGrade },
+        stats: {
+          common: {
+            visual: clamp(roll() + randInt(-5, 10), 15, 99),
+            mental: randInt(40, 88),
+            stamina: randInt(75, 100),
+            variety: randInt(30, 82),
+            fame: randInt(5, 40),
+            fandom: randInt(0, 20)
+          },
+          music: track === 'ACTOR'
+            ? { vocal: lowRoll(), dance: lowRoll(), rap: lowRoll() }
+            : { vocal: roll(), dance: roll(), rap: clamp(roll() - randInt(0, 10), 15, 99) },
+          acting: track === 'ACTOR'
+            ? { expression: roll(), diction: roll(), immersion: roll() }
+            : { expression: lowRoll(), diction: lowRoll(), immersion: lowRoll() }
+        },
+        hidden_traits: {
+          ambition: randInt(30, 95),
+          teamwork: randInt(35, 95),
+          scandal_risk: randInt(10, 65),
+          keywords: kws
+        },
+        contract: {
+          months_left: 84,
+          split_company: 70,
+          split_artist: 30,
+          debt_krw: GRADE_SIGNING_FEE[currentGrade],
+          trust: 70
+        },
+        visual: {
+          visual_dna: buildVisualDna(gender, age),
+          portrait_asset_id: null,
+          gallery_asset_ids: []
+        },
+        training: 'BALANCED',
+        groupId: null,
+        awards: 0,
+        historicAchieved: false,
+        projectMonthsLeft: 0,
+        memory_log: []
+      };
+    }
+
+    function createLocalMediaReaction(contextTitle, summary, toneBias = 'NEUTRAL') {
+      const outlets = ['디스패치K', '스타뉴스24', '엔터인사이트', '서울컬처데일리'];
+      const outlet = outlets[randInt(0, outlets.length - 1)];
+      const positiveComments = [
+        { platform: 'THEQOO_STYLE', author_handle: '무명의 더쿠', tone: 'POSITIVE', text: '솔직히 기대 안 했는데 퀄리티 보고 바로 저장함. 이 회사 일 잘하네.', likes: randInt(120, 980) },
+        { platform: 'X_SNS', author_handle: '@k_archive_kr', tone: 'VIRAL', text: '방금 뜬 결과물 미쳤다... 비주얼이랑 실력 합이 장난 아님 바로 입덕합니다.', likes: randInt(450, 3200) },
+        { platform: 'FORUM_SKEPTIC', author_handle: '업계관찰자', tone: 'NEUTRAL', text: '이 정도 체급에서 이 성과면 확실히 다음 행보가 기대됨.', likes: randInt(45, 220) }
+      ];
+      const negativeComments = [
+        { platform: 'THEQOO_STYLE', author_handle: '무명의 더쿠', tone: 'CRITICAL', text: '아니 이 아티스트 데리고 왜 이런 기획을 한 거임? 소속사 대표 나와라 진짜.', likes: randInt(310, 1400) },
+        { platform: 'X_SNS', author_handle: '@critic_note', tone: 'CRITICAL', text: '전체적으로 아쉬운 완성도. 다음엔 프로듀서 라인업부터 갈아엎어야 할 듯.', likes: randInt(90, 600) },
+        { platform: 'FORUM_SKEPTIC', author_handle: '차트감시단', tone: 'NEUTRAL', text: '팬덤 화력으로 겨우 버티는 느낌인데 리스크 관리가 시급해 보임.', likes: randInt(50, 180) }
+      ];
+      return {
+        news_articles: [{ outlet, headline: contextTitle, lead: summary }],
+        community_reactions: toneBias === 'NEGATIVE' ? negativeComments : positiveComments,
+        suggested_memory_line: `${state.year}.${String(state.month).padStart(2, '0')} ${contextTitle}`
+      };
+    }
+
+    /* =========================================================================
+       6. GAME STATE MANAGEMENT & PERSISTENCE
+       ========================================================================= */
+    function createInitialState() {
+      return {
+        agencyName: '네오필드 엔터테인먼트',
+        year: 2026,
+        month: 1,
+        cash: 30_000_000,
+        reputation: 0,
+        tier: 1,
+        negativeCashStreak: 0,
+        bailoutUsed: false,
+        artists: [],
+        groups: [],
+        inhousePds: [
+          { id: 'pd_init_1', name: '윤재석', grade: 'E', xp: 0, specialty: '사내 신인 작곡가' }
+        ],
+        rivals: JSON.parse(JSON.stringify(FIXED_RIVALS_SEED)),
+        works: [],
+        actingMarket: [],
+        newsFeed: [
+          {
+            date: '2026.01',
+            outlet: '엔터인사이트',
+            headline: '신생 기획사 네오필드 엔터테인먼트, 지하 단칸방에서 출범',
+            lead: '보증금 500만 원 지하 연습실에서 시작된 무명 기획사가 과연 글로벌 엔터 제국으로 도약할 수 있을지 주목된다.',
+            reactions: [
+              { platform: 'THEQOO_STYLE', author_handle: '무명의 더쿠', tone: 'NEUTRAL', text: '또 신생 중소 기획사 생겼네. 연습생부터 잘 뽑아야 버틸 텐데.', likes: 42 }
+            ]
+          }
+        ],
+        chartTop10: [],
+        rivalCalendar: [],
+        achievements: {
+          hasDebut: false,
+          hasTop50OrDramaSub: false,
+          hasRank1OrOlympicOr10Pct: false,
+          hasGymSelloutOrDaesang: false,
+          hasTokyoDome: false,
+          hasGlobal1OrIntlAward: false
+        },
+        lastFinance: { income: 0, expense: 0, net: 0, details: [] },
+        survivalSession: null,
+        scoutPool: [],
+        settings: {
+          apiKey: '',
+          apiMode: 'LOCAL' // 'STANDARD' | 'SAVER' | 'LOCAL'
+        }
+      };
+    }
+
+    let state = createInitialState();
+    let activeTab = 'dashboard';
+    let activeActivitySub = 'music';
+    let artistFilter = 'ALL';
+    let pendingUploadArtistId = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem('apex_agency_save_v1', JSON.stringify(state));
+      } catch (e) {
+        console.warn('Save failed', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('apex_agency_save_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...createInitialState(), ...parsed };
+          state.settings = { ...createInitialState().settings, ...(parsed.settings || {}) };
+          state.achievements = { ...createInitialState().achievements, ...(parsed.achievements || {}) };
+        }
+      } catch {
+        state = createInitialState();
+      }
+      if (!state.actingMarket || state.actingMarket.length === 0) refreshActingMarket();
+      if (!state.chartTop10 || state.chartTop10.length === 0) refreshIndustryChart();
+    }
+
+    /* =========================================================================
+       7. INDUSTRY CHART, RIVAL CALENDAR & QUARTERLY ACTING MARKET
+       ========================================================================= */
+    function refreshIndustryChart() {
+      const rivalEntries = state.rivals.filter(r => !r.acquired).map((r, i) => ({
+        title: `${r.flagship.split(' ')[0]} - ${SONG_TITLES[(state.month + i * 2) % SONG_TITLES.length]}`,
+        artist: r.flagship,
+        agency: r.name,
+        score: randInt(68, 98),
+        isPlayer: false
+      }));
+      const playerEntries = state.works
+        .filter(w => w.media_type === 'ALBUM_TITLE' && (state.year * 12 + state.month) - (w.year * 12 + w.month) <= 4)
+        .map(w => ({
+          title: w.title,
+          artist: w.artistName,
+          agency: state.agencyName,
+          score: w.releaseScore,
+          isPlayer: true
+        }));
+      const all = [...rivalEntries, ...playerEntries].sort((a, b) => b.score - a.score).slice(0, 10);
+      state.chartTop10 = all;
+
+      // Next month rival comeback calendar
+      state.rivalCalendar = state.rivals
+        .filter(r => !r.acquired && Math.random() < 0.55)
+        .slice(0, 3)
+        .map(r => ({
+          agency: r.name,
+          artist: r.flagship,
+          expectedTier: r.tier >= 4 ? '대형 컴백 (경쟁 치열)' : '중소 컴백'
+        }));
+    }
+
+    function refreshActingMarket() {
+      const unlockedFormats = Object.entries(ACTING_FORMATS).filter(([, f]) => f.reqTier <= state.tier);
+      const count = 5;
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const [fmtKey, fmt] = unlockedFormats[randInt(0, unlockedFormats.length - 1)];
+        const pdIdx = clamp(randInt(Math.max(0, state.tier - 2), Math.min(7, state.tier + 1)), 0, 7);
+        const dirGrade = GRADES[pdIdx];
+        const roleKeys = state.tier === 1 ? ['EXTRA', 'SUPPORTING'] : state.tier === 2 ? ['EXTRA', 'SUPPORTING', 'SECOND_LEAD'] : ['SUPPORTING', 'SECOND_LEAD', 'LEAD'];
+        const roleKey = roleKeys[randInt(0, roleKeys.length - 1)];
+        list.push({
+          id: uid('scr'),
+          title: SCRIPT_TITLES[(state.month * 3 + i) % SCRIPT_TITLES.length],
+          format: fmtKey,
+          formatLabel: fmt.label,
+          directorGrade: dirGrade,
+          roleWeight: roleKey,
+          roleLabel: ROLE_WEIGHTS[roleKey].label,
+          minActing: Math.max(15, GRADE_STAT_RANGE[dirGrade][0] - (roleKey === 'EXTRA' ? 20 : roleKey === 'SUPPORTING' ? 10 : 0)),
+          synopsis: `${dirGrade}급 감독이 연출하는 ${fmt.label} 프로젝트. ${ROLE_WEIGHTS[roleKey].label} 오디션 지원 가능.`
+        });
+      }
+      state.actingMarket = list;
+    }
+
+    /* =========================================================================
+       8. MONTHLY TURN PROGRESSION, UPKEEP, RENEWAL, SCANDALS & AWARDS
+       ========================================================================= */
+    async function advanceMonth() {
+      const tierCfg = AGENCY_TIERS[state.tier];
+      let income = 0;
+      let expense = 0;
+      const details = [];
+
+      // 1. Fixed & Artist Upkeep
+      const fixedCost = tierCfg.fixedUpkeep;
+      const artistCost = state.artists.length * tierCfg.artistUpkeep;
+      const pdCost = state.inhousePds.reduce((s, pd) => s + (PRODUCER_COSTS[pd.grade]?.salary || 0), 0);
+      expense += fixedCost + artistCost + pdCost;
+      details.push(`사옥 유지비: -${formatKRW(fixedCost)}`);
+      if (artistCost > 0) details.push(`아티스트 관리비 (${state.artists.length}명): -${formatKRW(artistCost)}`);
+      if (pdCost > 0) details.push(`전속 PD 급여 (${state.inhousePds.length}명): -${formatKRW(pdCost)}`);
+
+      // 2. Fan Platform Recurring Revenue (Tier 4+)
+      if (state.tier >= 4) {
+        const totalFandom = state.artists.reduce((s, a) => s + a.stats.common.fandom, 0);
+        const subRev = Math.round(totalFandom * 3_500);
+        if (subRev > 0) {
+          income += subRev;
+          details.push(`유료 팬 플랫폼 구독 수익: +${formatKRW(subRev)}`);
+        }
+      }
+
+      // 3. Survival Project Group Monthly Settlement & Basic Event Income
+      state.artists.forEach(a => {
+        // Basic training growth
+        const growthRate = getCoreStatAvg(a) >= 85 ? 0.5 : 1.0;
+        if (a.training === 'REST') {
+          a.stats.common.stamina = clamp(a.stats.common.stamina + 25, 0, 100);
+          a.stats.common.mental = clamp(a.stats.common.mental + 8, 0, 100);
+        } else {
+          a.stats.common.stamina = clamp(a.stats.common.stamina - 8, 0, 100);
+          const inc = Math.max(1, Math.round(randRange(1.5, 2.8) * growthRate));
+          if (a.training === 'VOCAL') a.stats.music.vocal = clamp(a.stats.music.vocal + inc, 0, 100);
+          else if (a.training === 'DANCE') a.stats.music.dance = clamp(a.stats.music.dance + inc, 0, 100);
+          else if (a.training === 'ACTING') {
+            a.stats.acting.expression = clamp(a.stats.acting.expression + inc, 0, 100);
+            a.stats.acting.diction = clamp(a.stats.acting.diction + Math.ceil(inc * 0.7), 0, 100);
+            a.stats.acting.immersion = clamp(a.stats.acting.immersion + Math.ceil(inc * 0.7), 0, 100);
+          } else {
+            // BALANCED
+            if (a.track === 'ACTOR') {
+              a.stats.acting.expression = clamp(a.stats.acting.expression + 1, 0, 100);
+              a.stats.acting.diction = clamp(a.stats.acting.diction + 1, 0, 100);
+              a.stats.acting.immersion = clamp(a.stats.acting.immersion + 1, 0, 100);
+            } else {
+              a.stats.music.vocal = clamp(a.stats.music.vocal + 1, 0, 100);
+              a.stats.music.dance = clamp(a.stats.music.dance + 1, 0, 100);
+              a.stats.music.rap = clamp(a.stats.music.rap + 1, 0, 100);
+            }
+          }
+          // Recalculate current grade within potential cap
+          const newGrade = gradeFromAvg(getCoreStatAvg(a), a.grade.potential);
+          if (GRADES.indexOf(newGrade) > GRADES.indexOf(a.grade.current)) {
+            a.grade.current = newGrade;
+            a.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} 트레이닝 성과로 ${newGrade}급 승급`);
+            showToast(`${a.stage_name} 아티스트가 ${newGrade}급으로 승급했습니다.`, 'success');
+          }
+        }
+
+        // Debuted artists earn baseline monthly gigs/CF
+        if (a.status === 'ACTIVE') {
+          const baseGig = Math.round((GRADE_POWER[a.grade.current] * 120_000) + (a.stats.common.fame * 8_000));
+          const netCo = applySettlement(a, baseGig);
+          income += netCo;
+          if (a.projectMonthsLeft > 0) {
+            const projPay = randInt(30_000_000, 90_000_000);
+            income += applySettlement(a, projPay);
+            a.projectMonthsLeft -= 1;
+          }
+        }
+
+        // Contract countdown
+        a.contract.months_left = Math.max(0, a.contract.months_left - 1);
+      });
+
+      if (income > 0 && state.artists.some(a => a.status === 'ACTIVE')) {
+        details.push(`소속 아티스트 행사·광고·정산 수익: +${formatKRW(income)}`);
+      }
+
+      // Apply Cash
+      const net = income - expense;
+      state.cash += net;
+      state.lastFinance = { income, expense, net, details };
+
+      // Advance Date
+      state.month += 1;
+      if (state.month > 12) {
+        state.month = 1;
+        state.year += 1;
+        state.artists.forEach(a => a.age += 1);
+      }
+
+      // Quarterly Acting Market refresh
+      if (state.month % 3 === 1) refreshActingMarket();
+      refreshIndustryChart();
+
+      // Bankruptcy Check
+      if (state.cash < -30_000_000) {
+        state.negativeCashStreak += 1;
+        if (state.negativeCashStreak >= 3) {
+          if (!state.bailoutUsed) {
+            openBailoutModal();
+          } else {
+            openBankruptcyModal();
+          }
+        } else {
+          showToast(`자금 위기 경고: 마이너스 한도 초과 (${state.negativeCashStreak}/3개월)`, 'error');
+        }
+      } else {
+        state.negativeCashStreak = 0;
+      }
+
+      saveState();
+      renderAll();
+
+      // Trigger Interrupt Modals (Priority: Year-End Awards -> Contract Renewal -> Scandal)
+      if (state.month === 12 && state.artists.some(a => a.status === 'ACTIVE')) {
+        openYearEndAwardsModal();
+        return;
+      }
+
+      const expiring = state.artists.find(a => a.status === 'ACTIVE' && a.contract.months_left <= 6);
+      if (expiring) {
+        openContractRenewalModal(expiring.id);
+        return;
+      }
+
+      // Random Scandal Check (18% chance if active artists exist)
+      const activeArtists = state.artists.filter(a => a.status === 'ACTIVE');
+      if (activeArtists.length > 0 && Math.random() < 0.18) {
+        const target = activeArtists[randInt(0, activeArtists.length - 1)];
+        await triggerScandalEvent(target);
+      }
+    }
+
+    function applySettlement(artist, grossAmount) {
+      if (grossAmount <= 0) return 0;
+      if (artist.contract.debt_krw > 0) {
+        const companyShare = Math.round(grossAmount * 0.90);
+        const recoup = Math.min(artist.contract.debt_krw, companyShare);
+        artist.contract.debt_krw -= recoup;
+        return companyShare;
+      }
+      return Math.round(grossAmount * (artist.contract.split_company / 100));
+    }
+
+    /* =========================================================================
+       9. SCOUTING & ARTIST MANAGEMENT
+       ========================================================================= */
+    async function runScout(isLargeAudition = false, trackFilter = 'IDOL') {
+      const tierCfg = AGENCY_TIERS[state.tier];
+      const cost = isLargeAudition ? tierCfg.scoutCost * 3 : tierCfg.scoutCost;
+      if (state.cash < cost) {
+        showToast(`자금이 부족합니다. (필요: ${formatKRW(cost)})`, 'error');
+        return;
+      }
+      state.cash -= cost;
+
+      // Compute grade weights (Large Audition boosts top 2 unlocked grades by 1.8x)
+      const baseWeights = { ...SCOUT_GRADE_WEIGHTS[state.tier] };
+      if (isLargeAudition) {
+        const unlocked = GRADES.filter(g => baseWeights[g] > 0);
+        const top2 = unlocked.slice(-2);
+        top2.forEach(g => baseWeights[g] *= 1.8);
+      }
+
+      const candidates = [];
+      for (let i = 0; i < 3; i++) {
+        const curG = weightedPick(baseWeights);
+        const offset = Number(weightedPick({ 0: 35, 1: 40, 2: 18, 3: 6, 4: 1 }));
+        const potIdx = Math.min(6, GRADES.indexOf(curG) + offset); // Capped at SS naturally
+        const potG = GRADES[potIdx];
+        candidates.push(createLocalCandidate(trackFilter, curG, potG));
+      }
+
+      // Optional Layer 1 Gemini Batch Enrichment
+      if (GeminiEngine.shouldUseAI(true)) {
+        showToast('AI 오디션 지원서 분석 중...');
+        const sysPrompt = '너는 한국 연예 기획사 신인개발팀 AI다. 요청된 3명의 연습생/배우 후보의 한국어 이름, 활동명, 3개 성향 키워드, 그리고 실사 프로필 사진 생성용 영문 visual_dna(의상·배경 제외, 불변의 얼굴·헤어 특징만)를 JSON 배열로 반환하라. 스키마: [{"name":string,"stage_name":string,"keywords":[string,string,string],"visual_dna":string}]';
+        const userPrompt = JSON.stringify(candidates.map(c => ({ gender: c.gender, age: c.age, track: c.track, grade: c.grade.current })));
+        const aiList = await GeminiEngine.generateJSON(sysPrompt, userPrompt, true);
+        if (Array.isArray(aiList)) {
+          aiList.forEach((item, idx) => {
+            if (candidates[idx]) {
+              if (item.name) candidates[idx].name = item.name;
+              if (item.stage_name) candidates[idx].stage_name = item.stage_name;
+              if (Array.isArray(item.keywords) && item.keywords.length) candidates[idx].hidden_traits.keywords = item.keywords.slice(0, 3);
+              if (item.visual_dna) candidates[idx].visual.visual_dna = item.visual_dna;
+            }
+          });
+        }
+      }
+
+      state.scoutPool = candidates;
+      saveState();
+      renderAll();
+      showToast(`${isLargeAudition ? '대규모 공개 오디션' : '일반 스카우트'} 후보 3명이 도착했습니다.`, 'success');
+    }
+
+    async function hireCandidate(candId) {
+      const tierCfg = AGENCY_TIERS[state.tier];
+      if (state.artists.length >= tierCfg.maxArtists) {
+        showToast(`최대 소속 인원(${tierCfg.maxArtists}명)에 도달했습니다. 사옥을 승급하세요.`, 'error');
+        return;
+      }
+      const idx = state.scoutPool.findIndex(c => c.id === candId);
+      if (idx === -1) return;
+      const cand = state.scoutPool[idx];
+      const fee = GRADE_SIGNING_FEE[cand.grade.current];
+      if (state.cash < fee) {
+        showToast(`계약금이 부족합니다. (필요: ${formatKRW(fee)})`, 'error');
+        return;
+      }
+      state.cash -= fee;
+      cand.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} ${AGENCY_TIERS[state.tier].name} 오디션에서 ${cand.grade.current}급 영입`);
+      state.artists.push(cand);
+      state.scoutPool.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast(`${cand.name} (${cand.grade.current}급) 영입 완료.`, 'success');
+
+      // Lazy Portrait Generation upon hire if AI enabled
+      if (state.settings.apiMode !== 'LOCAL') {
+        generateArtistPortrait(cand.id);
+      }
+    }
+
+    async function generateArtistPortrait(artistId) {
+      const artist = state.artists.find(a => a.id === artistId);
+      if (!artist) return;
+      if (state.settings.apiMode === 'LOCAL') {
+        showToast('업계·설정 탭에서 AI 모드를 활성화하면 실사 프로필을 생성할 수 있습니다.', 'info');
+        return;
+      }
+      showToast(`${artist.stage_name} 실사 프로필 사진 생성 중...`);
+      const dataUrl = await GeminiEngine.generatePortrait(artist.visual.visual_dna);
+      if (dataUrl) {
+        const assetId = `portrait_${artist.id}`;
+        await MediaDB.save(assetId, dataUrl);
+        artist.visual.portrait_asset_id = assetId;
+        saveState();
+        renderAll();
+        if (!document.getElementById('modal-root').classList.contains('hidden')) {
+          openArtistModal(artist.id);
+        }
+        showToast(`${artist.stage_name} 공식 프로필 사진이 생성되었습니다.`, 'success');
+      } else {
+        showToast('이미지 생성에 실패했습니다. API 설정을 확인하거나 로컬 사진을 업로드하세요.', 'error');
+      }
+    }
+
+    function debutArtist(artistId) {
+      const artist = state.artists.find(a => a.id === artistId);
+      if (!artist || artist.status === 'ACTIVE') return;
+      artist.status = 'ACTIVE';
+      state.achievements.hasDebut = true;
+      state.reputation += 150;
+      artist.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} 공식 데뷔 (${artist.track === 'ACTOR' ? '배우' : '아티스트'})`);
+      saveState();
+      renderAll();
+      openArtistModal(artist.id);
+      showToast(`${artist.stage_name} 공식 데뷔 완료. (명성 +150)`, 'success');
+    }
+
+    function awakenSSS(artistId) {
+      const artist = state.artists.find(a => a.id === artistId);
+      if (!artist) return;
+      if (artist.grade.current !== 'SS' || getCoreStatAvg(artist) < 95 || !artist.historicAchieved) {
+        showToast('SSS 각성 조건 미달 (SS급 + 핵심 스탯 평균 95 이상 + 역사적 업적 필요)', 'error');
+        return;
+      }
+      artist.grade.current = 'SSS';
+      artist.grade.potential = 'SSS';
+      state.reputation += 50_000;
+      artist.stats.common.fandom += 150_000;
+      artist.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} 시대의 레전드 SSS급 각성 달성`);
+      pushNews({
+        outlet: '글로벌컬처타임즈',
+        headline: `[속보] ${state.agencyName} ${artist.stage_name}, K-컬처 역사상 최초 SSS급 레전드 등극`,
+        lead: '전 세계 엔터테인먼트 업계가 주목하는 역사적 순간. 경쟁사 주가가 일제히 하락했다.',
+        reactions: [
+          { platform: 'THEQOO_STYLE', author_handle: '무명의 더쿠', tone: 'VIRAL', text: '지하 단칸방에서 시작해서 SSS급을 만들어내네 진짜 전설이다.', likes: 9420 }
+        ]
+      });
+      saveState();
+      renderAll();
+      openArtistModal(artist.id);
+      showToast(`${artist.stage_name} SSS급 각성 달성!`, 'success');
+    }
+
+    function retireToPD(artistId) {
+      const idx = state.artists.findIndex(a => a.id === artistId);
+      if (idx === -1) return;
+      const artist = state.artists[idx];
+      if (GRADES.indexOf(artist.grade.current) < 4) {
+        showToast('A급 이상 아티스트만 전속 프로듀서로 전직할 수 있습니다.', 'error');
+        return;
+      }
+      const tierCfg = AGENCY_TIERS[state.tier];
+      if (state.inhousePds.length >= tierCfg.maxPds) {
+        showToast(`전속 PD 정원(${tierCfg.maxPds}명)이 가득 찼습니다.`, 'error');
+        return;
+      }
+      state.inhousePds.push({
+        id: uid('pd'),
+        name: `${artist.stage_name} (전직 PD)`,
+        grade: artist.grade.current,
+        xp: 0,
+        specialty: `${artist.grade.current}급 레거시 총괄 프로듀서`
+      });
+      state.artists.splice(idx, 1);
+      closeModal();
+      saveState();
+      renderAll();
+      showToast(`${artist.stage_name} 아티스트가 ${artist.grade.current}급 전속 프로듀서로 전직했습니다.`, 'success');
+    }
+
+    /* =========================================================================
+       10. ACTIVITIES: MUSIC, ACTING, CONCERT, SURVIVAL
+       ========================================================================= */
+    async function produceMusic() {
+      const targetId = document.getElementById('music-target')?.value;
+      const pdVal = document.getElementById('music-pd')?.value;
+      const mktBudget = Number(document.getElementById('music-mkt')?.value || 0);
+      if (!targetId || !pdVal) {
+        showToast('아티스트(또는 그룹)와 프로듀서를 선택하세요.', 'error');
+        return;
+      }
+
+      const isGroup = targetId.startsWith('grp_');
+      const group = isGroup ? state.groups.find(g => g.id === targetId) : null;
+      const members = isGroup ? state.artists.filter(a => a.groupId === group.id) : [state.artists.find(a => a.id === targetId)];
+      if (!members.length || !members[0]) return;
+
+      const isInhouse = pdVal.startsWith('in_');
+      const pd = isInhouse
+        ? state.inhousePds.find(p => p.id === pdVal.slice(3))
+        : EXTERNAL_PDS.find(p => p.id === pdVal.slice(4));
+      if (!pd) return;
+
+      const prodCost = isInhouse ? 2_000_000 : PRODUCER_COSTS[pd.grade].extFee;
+      const totalCost = prodCost + mktBudget;
+      if (state.cash < totalCost) {
+        showToast(`제작 및 마케팅 비용이 부족합니다. (필요: ${formatKRW(totalCost)})`, 'error');
+        return;
+      }
+      state.cash -= totalCost;
+
+      // Determine Artist Grade & Avg Stats
+      const lead = members[0];
+      const avgCore = Math.round(members.reduce((s, m) => s + getCoreStatAvg(m), 0) / members.length);
+      const totalFandom = members.reduce((s, m) => s + m.stats.common.fandom, 0);
+      const totalFame = members.reduce((s, m) => s + m.stats.common.fame, 0);
+      const bestGradeIdx = Math.max(...members.map(m => GRADES.indexOf(m.grade.current)));
+      const artistGrade = GRADES[bestGradeIdx];
+
+      // Roll Work Grade from Producer
+      const workGrade = weightedPick(PRODUCER_WORK_WEIGHTS[pd.grade]);
+      const synergy = evaluateSynergy(artistGrade, workGrade);
+
+      const fameLog = Math.min(100, Math.log10(totalFandom + totalFame + 10) * 20);
+      const mktBonus = Math.min(100, Math.log10(mktBudget / 100_000 + 1) * 35);
+      const releaseScore = clamp(
+        Math.round(avgCore * 0.30 + GRADE_POWER[workGrade] * 0.40 + fameLog * 0.20 + mktBonus * 0.10 + synergy.scoreBonus + randRange(-5, 5)),
+        15, 125
+      );
+
+      // Chart Rank & Revenue
+      const chartRank = releaseScore >= 98 ? 1 : releaseScore >= 85 ? randInt(2, 10) : releaseScore >= 65 ? randInt(11, 50) : randInt(51, 100);
+      const grossRev = Math.round(Math.pow(releaseScore, 2.55) * (isGroup ? 1_400 : 1_000));
+      const companyRev = members.reduce((s, m) => s + applySettlement(m, Math.round(grossRev / members.length)), 0);
+      state.cash += companyRev;
+
+      const fandomGain = Math.round(Math.pow(releaseScore, 1.9) * 1.4 * synergy.fandomMult);
+      const fameGain = Math.round(releaseScore * 3.5);
+      members.forEach(m => {
+        m.status = 'ACTIVE';
+        m.stats.common.fandom += Math.round(fandomGain / members.length);
+        m.stats.common.fame += Math.round(fameGain / members.length);
+        if (synergy.tag === 'WASTED_TALENT') m.contract.trust = clamp(m.contract.trust - 10, 0, 100);
+        if (chartRank === 1 && state.tier >= 5) m.historicAchieved = true;
+      });
+      state.achievements.hasDebut = true;
+      if (chartRank <= 50) state.achievements.hasTop50OrDramaSub = true;
+      if (chartRank === 1) {
+        state.achievements.hasRank1OrOlympicOr10Pct = true;
+        if (state.tier >= 5) state.achievements.hasGlobal1OrIntlAward = true;
+      }
+      state.reputation += Math.round(releaseScore * 4);
+
+      // Inhouse PD XP progression (up to S)
+      if (isInhouse && GRADES.indexOf(pd.grade) < 5) {
+        pd.xp += 1;
+        if (pd.xp >= 3) {
+          pd.xp = 0;
+          pd.grade = GRADES[GRADES.indexOf(pd.grade) + 1];
+          showToast(`전속 PD ${pd.name} 역량이 ${pd.grade}급으로 성장했습니다.`, 'success');
+        }
+      }
+
+      // Layer 1 AI Work Metadata + Media Reaction
+      const artistName = isGroup ? group.name : lead.stage_name;
+      let workData = {
+        title: SONG_TITLES[randInt(0, SONG_TITLES.length - 1)],
+        genre: SONG_GENRES[randInt(0, SONG_GENRES.length - 1)],
+        concept_summary: `${workGrade}급 퀄리티의 ${synergy.label} 트랙`,
+        highlight_content: '꺼지지 않는 무대 위에서 우리만의 주파수를 맞춰',
+        critic_review: { score: Number((clamp(releaseScore / 24, 1.5, 5.0)).toFixed(1)), one_liner: `${synergy.label} 평가를 받은 화제작.` },
+        visual_concept_en: 'stylish Korean pop album jacket, moody neon studio lighting, high-fashion editorial styling'
+      };
+      let reaction = createLocalMediaReaction(
+        `${artistName}, 신곡 '${workData.title}' 음원 차트 ${chartRank}위 진입 (${workGrade}급)`,
+        `${pd.name}(${pd.grade}급) 프로듀서와 협업한 신곡이 ${synergy.label} 반응을 얻으며 순수익 ${formatKRW(companyRev)}을 기록했다.`,
+        synergy.tag === 'WASTED_TALENT' ? 'NEGATIVE' : 'POSITIVE'
+      );
+
+      if (GeminiEngine.shouldUseAI(true)) {
+        showToast('AI 음반 메타데이터 및 커뮤니티 여론 생성 중...');
+        const sysP = '너는 한국 대중음악 평론가 겸 커뮤니티 여론 생성기다. 주어진 결과를 바탕으로 곡 정보와 언론/커뮤니티 반응을 JSON으로 반환하라. 스키마: {"title":string,"genre":string,"concept_summary":string,"highlight_content":string,"critic_review":{"score":number,"one_liner":string},"visual_concept_en":string,"news_articles":[{"outlet":string,"headline":string,"lead":string}],"community_reactions":[{"platform":"THEQOO_STYLE"|"X_SNS"|"FORUM_SKEPTIC","author_handle":string,"tone":"POSITIVE"|"VIRAL"|"CRITICAL","text":string,"likes":number}]}';
+        const usrP = JSON.stringify({ agency: state.agencyName, tier: AGENCY_TIERS[state.tier].name, artistName, artistGrade, pdName: pd.name, pdGrade: pd.grade, workGrade, synergy: synergy.tag, chartRank });
+        const aiRes = await GeminiEngine.generateJSON(sysP, usrP, true);
+        if (aiRes && aiRes.title) {
+          workData = { ...workData, ...aiRes };
+          if (aiRes.news_articles) reaction = { news_articles: aiRes.news_articles, community_reactions: aiRes.community_reactions || reaction.community_reactions };
+        }
+      }
+
+      const workObj = {
+        id: uid('wrk'),
+        media_type: 'ALBUM_TITLE',
+        year: state.year,
+        month: state.month,
+        artistId: targetId,
+        artistName,
+        pdName: `${pd.name} (${pd.grade}급)`,
+        work_grade: workGrade,
+        synergy,
+        releaseScore,
+        chartRank,
+        companyRev,
+        jacket_asset_id: null,
+        ...workData
+      };
+      state.works.unshift(workObj);
+      members.forEach(m => m.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} '${workObj.title}' (${workGrade}급) 차트 ${chartRank}위`));
+
+      pushNews({
+        outlet: reaction.news_articles[0].outlet,
+        headline: reaction.news_articles[0].headline,
+        lead: reaction.news_articles[0].lead,
+        reactions: reaction.community_reactions
+      });
+
+      refreshIndustryChart();
+      saveState();
+      renderAll();
+      showToast(`'${workObj.title}' 발매 완료! 차트 ${chartRank}위 / 정산 +${formatKRW(companyRev)}`, 'success');
+    }
+
+    async function generateWorkJacket(workId) {
+      const work = state.works.find(w => w.id === workId);
+      if (!work) return;
+      if (state.settings.apiMode === 'LOCAL') {
+        showToast('업계·설정에서 AI 모드를 활성화하면 자켓/스틸컷을 생성할 수 있습니다.', 'info');
+        return;
+      }
+      const isGroup = work.artistId.startsWith('grp_');
+      const members = isGroup
+        ? state.artists.filter(a => a.groupId === work.artistId)
+        : [state.artists.find(a => a.id === work.artistId)].filter(Boolean);
+      if (!members.length) return;
+
+      showToast(`'${work.title}' 공식 아트워크 생성 중...`);
+      const lead = members[0];
+      const refImg = MediaDB.get(lead.visual.portrait_asset_id);
+      const dataUrl = await GeminiEngine.generateConceptPhoto(lead.visual.visual_dna, work.visual_concept_en || 'modern Korean editorial concept', refImg);
+      if (dataUrl) {
+        const assetId = `work_${work.id}`;
+        await MediaDB.save(assetId, dataUrl);
+        work.jacket_asset_id = assetId;
+        lead.visual.gallery_asset_ids.push(assetId);
+        saveState();
+        renderAll();
+        showToast(`'${work.title}' 공식 아트워크가 아카이브에 저장되었습니다.`, 'success');
+      } else {
+        showToast('아트워크 생성에 실패했습니다.', 'error');
+      }
+    }
+
+    async function executeActing(scriptId) {
+      const artistId = document.getElementById(`act-artist-${scriptId}`)?.value;
+      const artist = state.artists.find(a => a.id === artistId);
+      const script = state.actingMarket.find(s => s.id === scriptId);
+      if (!artist || !script) {
+        showToast('출연할 아티스트를 선택하세요.', 'error');
+        return;
+      }
+
+      const a = artist.stats.acting;
+      const actingAvg = Math.round((a.expression + a.diction + a.immersion) / 3);
+      const isCrossover = artist.track !== 'ACTOR';
+
+      // Audition Pass Check
+      const passChance = clamp(55 + (actingAvg - script.minActing) * 2 + (isCrossover ? 10 : 0), 15, 98);
+      if (Math.random() * 100 > passChance) {
+        showToast(`${artist.stage_name}, '${script.title}' 오디션 탈락 (합격률 ${Math.round(passChance)}%).`, 'error');
+        return;
+      }
+
+      const fmt = ACTING_FORMATS[script.format];
+      const role = ROLE_WEIGHTS[script.roleWeight];
+      const synergy = evaluateSynergy(artist.grade.current, script.directorGrade);
+      const fameBonus = Math.min(100, Math.log10(artist.stats.common.fame + 10) * 20);
+      const isLeadTier = script.roleWeight === 'LEAD' || script.roleWeight === 'SECOND_LEAD';
+
+      let rawScore = isLeadTier
+        ? actingAvg * 0.35 + GRADE_POWER[script.directorGrade] * 0.45 + fameBonus * 0.20 + synergy.scoreBonus + randRange(-5, 5)
+        : GRADE_POWER[script.directorGrade] * 0.80 + actingAvg * 0.20 + randRange(-5, 5);
+      if (isCrossover && actingAvg < 55) rawScore -= 12; // Idol bad acting penalty
+
+      const score = clamp(rawScore, 20, 120);
+      const x = clamp((score - 20) / 100, 0.05, 1.0);
+      const sceneStealer = !isLeadTier && actingAvg >= 70;
+
+      let metricText = '';
+      let audience = 0;
+      let rating = 0;
+      if (script.format === 'WEB_DRAMA') {
+        const views = Math.round(100_000 + 4_900_000 * Math.pow(x, 2.0));
+        metricText = `회당 ${Math.round(views / 10_000)}만 뷰`;
+      } else if (script.format === 'CABLE') {
+        rating = Number((0.8 + 23.2 * Math.pow(x, 1.8)).toFixed(1));
+        metricText = `시청률 ${rating}%`;
+      } else if (script.format === 'TERRESTRIAL') {
+        rating = Number((2.0 + 30.0 * Math.pow(x, 1.7)).toFixed(1));
+        metricText = `시청률 ${rating}%`;
+      } else if (script.format === 'GLOBAL_OTT') {
+        const hrs = Math.round(5_000_000 + 295_000_000 * Math.pow(x, 2.3));
+        metricText = `누적 ${(hrs / 100_000_000).toFixed(2)}억 시청시간`;
+      } else {
+        audience = Math.round(fmt.maxCap * Math.pow(x, 2.4));
+        metricText = `관객수 ${Math.round(audience / 10_000).toLocaleString()}만 명 (BEP ${Math.round(fmt.bep / 10_000)}만)`;
+      }
+
+      // Pay Calculation
+      const payCfg = ACTOR_PAY_BY_GRADE[artist.grade.current];
+      let grossPay = 0;
+      if (fmt.type === 'DRAMA') {
+        grossPay = Math.round(payCfg.dramaEp * fmt.episodes * fmt.payMult * role.mult);
+      } else {
+        grossPay = Math.round(payCfg.movieBase * fmt.payMult * role.mult);
+        if (isLeadTier && payCfg.running > 0 && audience > fmt.bep) {
+          grossPay += (audience - fmt.bep) * payCfg.running;
+        }
+      }
+      const companyRev = applySettlement(artist, grossPay);
+      state.cash += companyRev;
+
+      artist.status = 'ACTIVE';
+      artist.stats.common.fame += Math.round(score * 3.2 * (sceneStealer ? 1.5 : 1));
+      artist.stats.common.fandom += Math.round(score * 12);
+      state.reputation += Math.round(score * 3.5);
+      state.achievements.hasDebut = true;
+      if (script.roleWeight !== 'EXTRA') state.achievements.hasTop50OrDramaSub = true;
+      if (rating >= 10) state.achievements.hasRank1OrOlympicOr10Pct = true;
+
+      // International Film Festival Check
+      let festAward = false;
+      if (fmt.type === 'MOVIE') {
+        const inviteProb = script.format === 'INDIE_MOVIE' ? (score >= 85 ? 0.45 : 0) : (score >= 98 ? 0.25 : 0);
+        if (Math.random() < inviteProb) {
+          festAward = true;
+          artist.awards += 1;
+          artist.historicAchieved = true;
+          state.achievements.hasGlobal1OrIntlAward = true;
+          state.reputation += 15_000;
+        }
+      }
+
+      const tagNote = festAward ? '국제영화제 수상 쾌거!' : (isCrossover && actingAvg < 55) ? '아이돌 발연기 논란' : sceneStealer ? '신스틸러 호평' : synergy.label;
+      artist.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} '${script.title}' (${role.label}) ${metricText} - ${tagNote}`);
+      state.works.unshift({
+        id: uid('wrk'),
+        media_type: fmt.type,
+        year: state.year,
+        month: state.month,
+        artistId: artist.id,
+        artistName: artist.stage_name,
+        pdName: `${script.directorGrade}급 감독`,
+        work_grade: script.directorGrade,
+        title: script.title,
+        genre: fmt.label,
+        metricText,
+        companyRev,
+        tagNote,
+        visual_concept_en: `Korean ${fmt.label} drama cinematic still cut, dramatic lighting, authentic acting expression`
+      });
+
+      const reaction = createLocalMediaReaction(
+        `${artist.stage_name} 출연 '${script.title}', ${metricText} 기록 (${tagNote})`,
+        `${script.directorGrade}급 감독의 ${fmt.label}에서 ${role.label}으로 활약하며 출연료 정산 ${formatKRW(companyRev)}을 달성했다.`,
+        (isCrossover && actingAvg < 55) ? 'NEGATIVE' : 'POSITIVE'
+      );
+      pushNews({
+        outlet: reaction.news_articles[0].outlet,
+        headline: reaction.news_articles[0].headline,
+        lead: reaction.news_articles[0].lead,
+        reactions: reaction.community_reactions
+      });
+
+      state.actingMarket = state.actingMarket.filter(s => s.id !== scriptId);
+      saveState();
+      renderAll();
+      showToast(`'${script.title}' 방영/개봉 완료! ${metricText} (+${formatKRW(companyRev)})`, 'success');
+    }
+
+    function executeConcert() {
+      const targetId = document.getElementById('concert-target')?.value;
+      const venueTier = Number(document.getElementById('concert-venue')?.value || 1);
+      const shows = Number(document.getElementById('concert-shows')?.value || 1);
+      const v = CONCERT_VENUES[venueTier];
+      if (!targetId || !v) return;
+      if (state.tier < v.reqTier) {
+        showToast(`${v.name}은 기획사 ${v.reqTier}단계부터 해금됩니다.`, 'error');
+        return;
+      }
+
+      const isGroup = targetId.startsWith('grp_');
+      const members = isGroup ? state.artists.filter(a => a.groupId === targetId) : [state.artists.find(a => a.id === targetId)].filter(Boolean);
+      if (!members.length) return;
+
+      const artistName = isGroup ? state.groups.find(g => g.id === targetId).name : members[0].stage_name;
+      const coreFandom = members.reduce((s, m) => s + m.stats.common.fandom, 0);
+      const avgVocal = Math.round(members.reduce((s, m) => s + m.stats.music.vocal, 0) / members.length);
+      const avgDance = Math.round(members.reduce((s, m) => s + m.stats.music.dance, 0) / members.length);
+      const avgStamina = Math.round(members.reduce((s, m) => s + m.stats.common.stamina, 0) / members.length);
+
+      const artistWorks = state.works.filter(w => w.artistId === targetId && w.media_type === 'ALBUM_TITLE');
+      const setlistAvgPower = artistWorks.length
+        ? Math.round(artistWorks.slice(0, 5).reduce((s, w) => s + GRADE_POWER[w.work_grade], 0) / Math.min(5, artistWorks.length))
+        : 36;
+      const hypeMult = artistWorks.some(w => w.chartRank <= 10) ? 1.25 : 1.0;
+
+      let totalNet = 0;
+      let totalSold = 0;
+      let lastTag = 'NORMAL';
+      let lastRate = 0;
+
+      for (let i = 0; i < shows; i++) {
+        const repeatDecay = venueTier === 5 ? Math.pow(0.95, i) : Math.max(0.65, 1.0 - i * 0.10);
+        const setlistMult = 0.75 + (setlistAvgPower / 100) * 0.6;
+        const demandSeats = coreFandom * 0.2 * setlistMult * hypeMult * repeatDecay;
+        const demandRatio = demandSeats / v.capacity;
+        const selloutRate = Math.min(1.0, demandRatio);
+        const soldSeats = Math.floor(v.capacity * selloutRate);
+
+        const liveScore = (avgVocal * 0.4 + avgDance * 0.3 + avgStamina * 0.3) * 0.6 + setlistAvgPower * 0.4;
+        const ticketRev = soldSeats * v.ticketPrice;
+        const mdRev = Math.round(soldSeats * v.mdSpend * (0.8 + (liveScore / 100) * 0.6));
+        const streamRev = v.allowStream ? Math.round(Math.max(0, coreFandom - soldSeats) * 0.08 * 45_000) : 0;
+        const totalCost = Math.round(v.rentalCost + ticketRev * 0.12);
+
+        totalNet += (ticketRev + mdRev + streamRev - totalCost);
+        totalSold += soldSeats;
+        lastRate = Number((selloutRate * 100).toFixed(1));
+        lastTag = demandRatio >= 5.0 ? 'SERVER_CRASH' : demandRatio >= 2.0 ? 'FAST_SELLOUT' : demandRatio >= 1.0 ? 'SOLD_OUT' : demandRatio < 0.6 ? 'EMPTY_SEATS' : 'NORMAL';
+      }
+
+      state.cash += totalNet;
+      let incidentNote = '';
+      if (avgStamina < 35 && Math.random() < 0.40) {
+        if (avgVocal >= 80) {
+          incidentNote = '돌발 음향 사고를 뚫은 생목 라이브 레전드! (팬덤 +15%)';
+          members.forEach(m => m.stats.common.fandom = Math.round(m.stats.common.fandom * 1.15));
+        } else {
+          incidentNote = '컨디션 난조 및 립싱크 논란 발생 (팬덤 -12%)';
+          members.forEach(m => m.stats.common.fandom = Math.round(m.stats.common.fandom * 0.88));
+        }
+      }
+
+      members.forEach(m => {
+        m.stats.common.stamina = clamp(m.stats.common.stamina - (15 * shows), 0, 100);
+        m.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} ${v.name} ${shows}회 콘서트 (${lastRate}% 매진, 순수익 ${formatKRW(totalNet)})`);
+      });
+
+      if (lastRate >= 99) {
+        if (venueTier === 2) state.achievements.hasRank1OrOlympicOr10Pct = true;
+        if (venueTier === 3) state.achievements.hasGymSelloutOrDaesang = true;
+        if (venueTier === 4) state.achievements.hasTokyoDome = true;
+      }
+      state.reputation += lastTag === 'EMPTY_SEATS' ? -300 : Math.round(totalSold * 0.15);
+
+      const tagLabels = { SERVER_CRASH: '10초 만에 서버 마비 전석 매진', FAST_SELLOUT: '2분 컷 매진·암표 폭등', SOLD_OUT: '전석 매진 달성', EMPTY_SEATS: '대규모 공석 논란', NORMAL: '안정적 성료' };
+      const reaction = createLocalMediaReaction(
+        `${artistName}, ${v.name} ${shows}회 공연 ${tagLabels[lastTag]}`,
+        `총 관객 ${totalSold.toLocaleString()}명 동원, 순수익 ${formatKRW(totalNet)} 기록. ${incidentNote}`,
+        lastTag === 'EMPTY_SEATS' ? 'NEGATIVE' : 'POSITIVE'
+      );
+      pushNews({
+        outlet: reaction.news_articles[0].outlet,
+        headline: reaction.news_articles[0].headline,
+        lead: reaction.news_articles[0].lead,
+        reactions: reaction.community_reactions
+      });
+
+      saveState();
+      renderAll();
+      showToast(`${v.name} 공연 완료! 매진율 ${lastRate}% / 순수익 ${formatKRW(totalNet)}`, totalNet >= 0 ? 'success' : 'error');
+    }
+
+    /* =========================================================================
+       11. SURVIVAL AUDITION (PRODUCE 101 STYLE 5-STAGE ENGINE)
+       ========================================================================= */
+    function startSurvival() {
+      if (state.tier < 2) {
+        showToast('서바이벌 오디션은 기획사 2단계(신생 소형사)부터 출전 가능합니다.', 'error');
+        return;
+      }
+      const checked = [...document.querySelectorAll('.surv-pick:checked')].map(el => el.value);
+      if (checked.length === 0 || checked.length > 5) {
+        showToast('출전할 연습생(또는 아티스트)을 1~5명 선택하세요.', 'error');
+        return;
+      }
+
+      const contestants = [];
+      checked.forEach(id => {
+        const a = state.artists.find(x => x.id === id);
+        if (a) {
+          contestants.push({
+            id: a.id, name: a.stage_name, agency: state.agencyName, isPlayer: true,
+            grade: a.grade.current, perf: getCoreStatAvg(a), visual: a.stats.common.visual,
+            mental: a.stats.common.mental, ambition: a.hidden_traits.ambition,
+            teamwork: a.hidden_traits.teamwork, variety: a.stats.common.variety,
+            coreFandom: Math.max(50, a.stats.common.fandom), votes: 0, rank: 50, alive: true, editTag: ''
+          });
+        }
+      });
+
+      // 15 Named AI Rivals + 80 Background
+      for (let i = 0; i < 15; i++) {
+        const rG = weightedPick({ D: 20, C: 40, B: 30, A: 10 });
+        const [minS, maxS] = GRADE_STAT_RANGE[rG];
+        const riv = state.rivals[i % state.rivals.length];
+        contestants.push({
+          id: uid('srv_riv'), name: `${LAST_NAMES[i % LAST_NAMES.length]}${FIRST_F[i % FIRST_F.length]}`,
+          agency: riv.name, isPlayer: false, isNamed: true, grade: rG,
+          perf: randInt(minS, maxS), visual: randInt(50, 92), mental: randInt(45, 85),
+          ambition: randInt(40, 90), teamwork: randInt(40, 90), variety: randInt(35, 85),
+          coreFandom: randInt(80, 1200), votes: 0, rank: 50, alive: true, editTag: ''
+        });
+      }
+      while (contestants.length < 101) {
+        contestants.push({
+          id: uid('srv_bg'), name: `연습생 #${contestants.length + 1}`, agency: '개인 연습생',
+          isPlayer: false, isNamed: false, grade: 'D', perf: randInt(25, 62), visual: randInt(35, 72),
+          mental: 55, ambition: 50, teamwork: 60, variety: 45, coreFandom: randInt(20, 400),
+          votes: 0, rank: 80, alive: true, editTag: ''
+        });
+      }
+
+      state.survivalSession = { round: 1, contestants, log: ['프로듀스 101 서바이벌 시즌이 개막했습니다.'], scoutableEliminated: [] };
+      saveState();
+      renderAll();
+    }
+
+    function advanceSurvivalRound() {
+      const s = state.survivalSession;
+      if (!s) return;
+      const cfg = SURVIVAL_ROUNDS[s.round];
+      const alive = s.contestants.filter(c => c.alive);
+
+      alive.forEach(c => {
+        let editBuzz = 50;
+        let editTag = 'NORMAL';
+        if (c.teamwork >= 70 && c.mental >= 65 && Math.random() < 0.35) {
+          editBuzz += 18; editTag = '천사 리더 서사'; c.coreFandom = Math.round(c.coreFandom * 1.4);
+        } else if (c.visual >= 75 && Math.random() < 0.35) {
+          editBuzz += 15; editTag = '엔딩 요정 직캠 바이럴'; c.coreFandom = Math.round(c.coreFandom * 1.3);
+        } else if (c.ambition >= 75 && c.teamwork < 50 && Math.random() < 0.40) {
+          if (c.mental >= 75) {
+            editBuzz -= 5; editTag = '야망캐 사이다 반전'; c.coreFandom = Math.round(c.coreFandom * 1.35 + 300);
+          } else {
+            editBuzz -= 25; editTag = '악마의 편집 타깃';
+          }
+        } else if (c.variety < 45 && c.ambition < 50 && Math.random() < 0.35) {
+          editBuzz -= 12; editTag = '통편집 분량 실종';
+        }
+        c.editTag = editTag;
+
+        const coreScore = Math.min(100, Math.log10(c.coreFandom + 10) * 22);
+        const roundIndex = c.perf * cfg.wPerf + editBuzz * cfg.wEdit + coreScore * cfg.wCore + randRange(-5, 5);
+        const benefit = s.round >= 2 && Math.random() < 0.25 ? (s.round === 2 ? 5000 : s.round === 3 ? 15000 : 100000) : 0;
+        c.votes = s.round === 1 ? Math.round(roundIndex) : Math.round(Math.pow(Math.max(5, roundIndex), 2.3) * cfg.scale) + benefit;
+        c.coreFandom += Math.round(Math.max(20, roundIndex * 8));
+      });
+
+      alive.sort((a, b) => b.votes - a.votes);
+      alive.forEach((c, idx) => {
+        c.rank = idx + 1;
+        if (s.round >= 2 && c.rank > cfg.survive) {
+          c.alive = false;
+          if (!c.isPlayer && c.isNamed && c.rank <= 35) {
+            s.scoutableEliminated.push(c);
+          }
+        }
+      });
+
+      const playerSummary = alive.filter(c => c.isPlayer).map(c => `${c.name} ${c.rank}위(${c.editTag})`).join(', ');
+      s.log.unshift(`[${cfg.name}] ${playerSummary || '생존 자사 연습생 없음'}`);
+
+      if (s.round < 5) {
+        s.round += 1;
+      } else {
+        // Final Finished!
+        const debutedPlayers = alive.filter(c => c.isPlayer && c.rank <= 11);
+        debutedPlayers.forEach(c => {
+          const art = state.artists.find(a => a.id === c.id);
+          if (art) {
+            art.status = 'ACTIVE';
+            art.projectMonthsLeft = 18;
+            art.stats.common.fandom = Math.round(art.stats.common.fandom * 3 + 5000);
+            art.stats.common.fame += 1500;
+            art.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} 서바이벌 최종 ${c.rank}위 프로젝트 그룹 데뷔!`);
+          }
+        });
+        if (debutedPlayers.length > 0) {
+          state.achievements.hasDebut = true;
+          state.reputation += 1500 * debutedPlayers.length;
+          showToast(`서바이벌 최종 데뷔조 ${debutedPlayers.length}명 배출! (18개월 프로젝트 정산 시작)`, 'success');
+        } else {
+          showToast('서바이벌 시즌이 종료되었습니다.', 'info');
+        }
+        s.finished = true;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function recruitSurvivalRival(rivId) {
+      const s = state.survivalSession;
+      if (!s) return;
+      const tierCfg = AGENCY_TIERS[state.tier];
+      if (state.artists.length >= tierCfg.maxArtists) {
+        showToast('소속 인원이 가득 찼습니다.', 'error');
+        return;
+      }
+      const idx = s.scoutableEliminated.findIndex(r => r.id === rivId);
+      if (idx === -1) return;
+      const riv = s.scoutableEliminated[idx];
+      const fee = GRADE_SIGNING_FEE[riv.grade];
+      if (state.cash < fee) {
+        showToast(`영입 비용 부족 (${formatKRW(fee)})`, 'error');
+        return;
+      }
+      state.cash -= fee;
+      const cand = createLocalCandidate('IDOL', riv.grade, GRADES[Math.min(6, GRADES.indexOf(riv.grade) + 1)]);
+      cand.name = riv.name;
+      cand.stage_name = riv.name.slice(1);
+      cand.stats.common.fandom = riv.coreFandom;
+      cand.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} 서바이벌 ${riv.rank}위 탈락 후 ${state.agencyName} 전격 영입`);
+      state.artists.push(cand);
+      s.scoutableEliminated.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast(`화제의 탈락자 ${cand.name} (${cand.grade}급) 영입 완료.`, 'success');
+    }
+
+    /* =========================================================================
+       12. INTERRUPT MODALS: SCANDAL PR, CONTRACT RENEWAL, AWARDS, BAILOUT
+       ========================================================================= */
+    async function triggerScandalEvent(artist) {
+      const isTrue = Math.random() < (artist.hidden_traits.scandal_risk / 100);
+      let evt = {
+        title: `커뮤니티 익명 폭로글 확산: ${artist.stage_name} 태도·사생활 논란`,
+        situation_brief: `심야 커뮤니티에 ${artist.stage_name} 관련 폭로글이 올라와 순식간에 조회수 15만을 돌파했습니다. 내부 사실 확인이 불완전한 상태에서 긴급 PR 대응을 결정해야 합니다.`,
+        is_true: isTrue,
+        choices: [
+          {
+            label: '강경 법적 대응 및 허위사실 유포 고소',
+            cost_krw: 5_000_000,
+            hint: '루머일 경우 완벽 반전 / 사실일 경우 치명타',
+            result: isTrue
+              ? { narrative: '강경 대응 직후 결정적 추가 증거가 폭로되며 이미지가 회복 불가능한 타격을 입었습니다.', fame: -500, fandom: -Math.round(artist.stats.common.fandom * 0.45), trust: -10, rep: -800 }
+              : { narrative: '신속한 고소장 접수와 반박 증거로 6시간 만에 폭로글이 삭제되었고, 동정 여론으로 팬덤이 결집했습니다.', fame: 400, fandom: 1500, trust: 15, rep: 500 }
+          },
+          {
+            label: '선제적 사과문 게시 및 단기 자숙',
+            cost_krw: 0,
+            hint: '사실일 경우 피해 최소화 / 루머일 경우 신뢰도 급락',
+            result: isTrue
+              ? { narrative: '빠른 인정과 자숙으로 여론이 진정되며 향후 복귀의 여지를 남겼습니다.', fame: -150, fandom: -Math.round(artist.stats.common.fandom * 0.15), trust: 5, rep: -200 }
+              : { narrative: '하지 않은 일을 인정한 꼴이 되어 억울한 이미지 손실과 아티스트의 깊은 불신을 초래했습니다.', fame: -250, fandom: -800, trust: -30, rep: -300 }
+          },
+          {
+            label: '무대응 및 침묵 유지',
+            cost_krw: 0,
+            hint: '리스크 중간, 장기화 가능성',
+            result: isTrue
+              ? { narrative: '침묵이 길어지며 의혹이 기정사실화되었고 일부 광고 위약금이 발생했습니다.', fame: -300, fandom: -Math.round(artist.stats.common.fandom * 0.25), trust: -10, rep: -400 }
+              : { narrative: '시간이 지나며 자연 소멸되었으나 일부 팬덤 이탈이 발생했습니다.', fame: -50, fandom: -200, trust: -5, rep: -50 }
+          },
+          {
+            label: '전속 계약 해지 (손절)',
+            cost_krw: 0,
+            hint: '아티스트 방출, 회사 이미지 방어',
+            terminate: true,
+            result: isTrue
+              ? { narrative: '즉각적인 계약 해지로 회사 전체의 연쇄 타격을 막아냈습니다.', fame: 0, fandom: 0, trust: 0, rep: -100 }
+              : { narrative: '억울한 아티스트를 꼬리 자르기 했다는 사실이 뒤늦게 밝혀져 소속사 평판이 추락했습니다.', fame: 0, fandom: 0, trust: 0, rep: -1200 }
+          }
+        ]
+      };
+
+      const html = `
+        <div class="p-5 border-b border-red-900/50 bg-red-950/20 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold tracking-widest uppercase text-red-400">CRISIS PR INTERRUPT</div>
+            <h2 class="text-base sm:text-lg font-bold mt-0.5">${evt.title}</h2>
+          </div>
+        </div>
+        <div class="p-5 space-y-4 overflow-y-auto">
+          <p class="text-sm text-neutral-300 leading-relaxed">${evt.situation_brief}</p>
+          <div class="space-y-2.5">
+            ${evt.choices.map((c, idx) => `
+              <button onclick="resolveScandal('${artist.id}', ${idx})" class="w-full text-left p-3.5 rounded bg-panel hover:bg-neutral-800 border border-borderline transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold text-ink">${c.label}</span>
+                  ${c.cost_krw > 0 ? `<span class="text-xs text-amber-400">-${formatKRW(c.cost_krw)}</span>` : ''}
+                </div>
+                <div class="text-xs text-muted mt-1">${c.hint}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      window._activeScandal = evt;
+      openModal(html);
+    }
+
+    function resolveScandal(artistId, choiceIdx) {
+      const evt = window._activeScandal;
+      const artist = state.artists.find(a => a.id === artistId);
+      if (!evt || !artist) { closeModal(); return; }
+      const ch = evt.choices[choiceIdx];
+      state.cash -= ch.cost_krw;
+      const r = ch.result;
+      state.reputation = Math.max(0, state.reputation + r.rep);
+
+      if (ch.terminate) {
+        state.artists = state.artists.filter(a => a.id !== artistId);
+      } else {
+        artist.stats.common.fame = Math.max(0, artist.stats.common.fame + r.fame);
+        artist.stats.common.fandom = Math.max(0, artist.stats.common.fandom + r.fandom);
+        artist.contract.trust = clamp(artist.contract.trust + r.trust, 0, 100);
+        artist.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} 스캔들 위기 대응: ${ch.label}`);
+      }
+
+      pushNews({
+        outlet: '디스패치K',
+        headline: `[위기대응] ${state.agencyName}, ${artist.stage_name} 논란에 '${ch.label}' 결정`,
+        lead: r.narrative,
+        reactions: [
+          { platform: 'THEQOO_STYLE', author_handle: '무명의 더쿠', tone: r.rep >= 0 ? 'POSITIVE' : 'CRITICAL', text: r.narrative, likes: randInt(200, 1800) }
+        ]
+      });
+
+      closeModal();
+      saveState();
+      renderAll();
+      showToast(r.narrative, r.rep >= 0 ? 'success' : 'error');
+    }
+
+    function openContractRenewalModal(artistId) {
+      const artist = state.artists.find(a => a.id === artistId);
+      if (!artist) return;
+      const gIdx = GRADES.indexOf(artist.grade.current);
+      const reqSplit = gIdx >= 5 ? [30, 70] : gIdx >= 4 ? [40, 60] : [50, 50];
+      const bonus = gIdx >= 6 ? 1_000_000_000 : gIdx >= 5 ? 300_000_000 : gIdx >= 4 ? 50_000_000 : 10_000_000;
+
+      const html = `
+        <div class="p-5 border-b border-borderline">
+          <div class="text-[11px] font-bold uppercase tracking-widest text-amber-400">CONTRACT RENEWAL</div>
+          <h2 class="text-lg font-bold mt-0.5">${artist.name} (${artist.grade.current}급) 재계약 협상</h2>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-sm text-neutral-300">계약 만료가 6개월 이하로 남았습니다. 현재 신뢰도: <strong class="text-ink">${artist.contract.trust}/100</strong></p>
+          <div class="p-3.5 rounded bg-panel border border-borderline text-xs space-y-1">
+            <div>아티스트 요구 정산 비율 (회사 : 아티스트): <strong>${reqSplit[0]} : ${reqSplit[1]}</strong></div>
+            <div>요구 재계약금: <strong class="text-amber-300">${formatKRW(bonus)}</strong> (5년 연장)</div>
+          </div>
+          <div class="flex gap-2 justify-end">
+            <button onclick="resolveRenewal('${artist.id}', false, 0, 50, 50)" class="px-4 py-2 rounded bg-panel border border-borderline text-xs font-semibold hover:bg-neutral-800">FA 방출</button>
+            <button onclick="resolveRenewal('${artist.id}', true, ${bonus}, ${reqSplit[0]}, ${reqSplit[1]})" class="px-4 py-2 rounded bg-ink text-obsidian text-xs font-bold hover:bg-neutral-200">조건 수락 및 5년 재계약</button>
+          </div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    function resolveRenewal(artistId, accept, bonus, coSplit, artSplit) {
+      const artist = state.artists.find(a => a.id === artistId);
+      if (!artist) { closeModal(); return; }
+      if (!accept) {
+        state.artists = state.artists.filter(a => a.id !== artistId);
+        showToast(`${artist.stage_name} 아티스트가 FA로 팀을 떠났습니다.`, 'info');
+      } else {
+        if (state.cash < bonus) {
+          showToast('재계약금이 부족합니다.', 'error');
+          return;
+        }
+        state.cash -= bonus;
+        artist.contract.months_left = 60;
+        artist.contract.split_company = coSplit;
+        artist.contract.split_artist = artSplit;
+        artist.contract.trust = clamp(artist.contract.trust + 15, 0, 100);
+        artist.memory_log.push(`${state.year}.${String(state.month).padStart(2, '0')} 5년 재계약 체결 (${coSplit}:${artSplit})`);
+        showToast(`${artist.stage_name} 5년 재계약 완료!`, 'success');
+      }
+      closeModal();
+      saveState();
+      renderAll();
+    }
+
+    function openYearEndAwardsModal() {
+      const active = state.artists.filter(a => a.status === 'ACTIVE').sort((a, b) => (b.stats.common.fame + b.stats.common.fandom) - (a.stats.common.fame + a.stats.common.fandom));
+      const top = active[0];
+      const wonDaesang = top && GRADES.indexOf(top.grade.current) >= 4 && top.stats.common.fame >= 1500;
+      const wonRookie = top && !wonDaesang && top.stats.common.fame >= 300;
+
+      let summary = '올해는 아쉽게도 주요 부문 후보 지명에 그쳤습니다.';
+      if (wonDaesang) {
+        top.awards += 1;
+        if (top.awards >= 2) top.historicAchieved = true;
+        state.achievements.hasGymSelloutOrDaesang = true;
+        state.reputation += 5_000;
+        top.memory_log.push(`${state.year}.12 연말 가요대전·연기대상 대상(Daesang) 수상!`);
+        summary = `${top.stage_name} (${top.grade.current}급) 아티스트가 ${state.year} 연말 대상을 수상했습니다! (명성 +5,000)`;
+      } else if (wonRookie) {
+        top.awards += 1;
+        state.reputation += 1_000;
+        top.memory_log.push(`${state.year}.12 연말 시상식 신인상/우수상 수상`);
+        summary = `${top.stage_name} 아티스트가 신인상/우수상을 수상했습니다! (명성 +1,000)`;
+      }
+
+      const html = `
+        <div class="p-5 border-b border-borderline">
+          <div class="text-[11px] font-bold uppercase tracking-widest text-amber-400">YEAR-END AWARDS CEREMONY</div>
+          <h2 class="text-lg font-bold mt-0.5">${state.year} 대한민국 종합 엔터테인먼트 어워즈</h2>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-sm text-neutral-200 leading-relaxed">${summary}</p>
+          <div class="flex justify-end">
+            <button onclick="closeModal(); saveState(); renderAll();" class="px-4 py-2 rounded bg-ink text-obsidian text-xs font-bold">확인</button>
+          </div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    function openBailoutModal() {
+      const html = `
+        <div class="p-5 border-b border-red-900/50 bg-red-950/20">
+          <div class="text-[11px] font-bold uppercase tracking-widest text-red-400">EMERGENCY BAILOUT</div>
+          <h2 class="text-lg font-bold mt-0.5">부도 위기: 긴급 지분 매각 구제 제안</h2>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-sm text-neutral-300">마이너스 통장 한도(-3,000만 원)가 3개월 연속 초과되었습니다. 외부 투자사가 회사 지분 일부를 조건으로 <strong class="text-emerald-400">1억 원</strong> 긴급 수혈을 제안했습니다. (1회 한정)</p>
+          <div class="flex justify-end">
+            <button onclick="state.cash += 100_000_000; state.bailoutUsed = true; state.negativeCashStreak = 0; closeModal(); saveState(); renderAll(); showToast('긴급 투자금 1억 원이 입금되었습니다.', 'success');" class="px-4 py-2 rounded bg-ink text-obsidian text-xs font-bold">1억 원 투자 유치 수락</button>
+          </div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    function openBankruptcyModal() {
+      const html = `
+        <div class="p-5 border-b border-red-900/50 bg-red-950/30">
+          <h2 class="text-lg font-bold text-red-300">기획사 최종 파산</h2>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-sm text-neutral-300">자금난을 극복하지 못하고 ${state.agencyName}이(가) 폐업 절차에 들어갔습니다.</p>
+          <div class="flex justify-end">
+            <button onclick="resetGame()" class="px-4 py-2 rounded bg-red-600 text-white text-xs font-bold">새 게임 시작</button>
+          </div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    /* =========================================================================
+       13. TIER UPGRADE, GROUPS, RIVAL M&A, HELPERS
+       ========================================================================= */
+    function checkTierUpgradeEligible() {
+      if (state.tier >= 6) return { ok: false, reason: '최고 티어(글로벌 메가 엔터) 달성 완료' };
+      const next = AGENCY_TIERS[state.tier + 1];
+      if (state.cash < next.upgradeCost) return { ok: false, reason: `자금 부족 (필요: ${formatKRW(next.upgradeCost)})` };
+      if (state.reputation < next.reqRep) return { ok: false, reason: `명성 부족 (필요: ${next.reqRep.toLocaleString()})` };
+
+      const a = state.achievements;
+      const countGrade = (minG) => state.artists.filter(x => GRADES.indexOf(x.grade.current) >= GRADES.indexOf(minG)).length;
+      if (next.tier === 2 && !a.hasDebut) return { ok: false, reason: next.reqText };
+      if (next.tier === 3 && (countGrade('B') < 2 || !a.hasTop50OrDramaSub)) return { ok: false, reason: next.reqText };
+      if (next.tier === 4 && (countGrade('A') < 3 || !a.hasRank1OrOlympicOr10Pct)) return { ok: false, reason: next.reqText };
+      if (next.tier === 5 && (countGrade('S') < 3 || !a.hasGymSelloutOrDaesang)) return { ok: false, reason: next.reqText };
+      if (next.tier === 6 && (countGrade('SS') < 2 || !a.hasTokyoDome || !a.hasGlobal1OrIntlAward)) return { ok: false, reason: next.reqText };
+      return { ok: true, reason: '승급 조건 충족' };
+    }
+
+    function upgradeAgencyTier() {
+      const chk = checkTierUpgradeEligible();
+      if (!chk.ok) {
+        showToast(chk.reason, 'error');
+        return;
+      }
+      const next = AGENCY_TIERS[state.tier + 1];
+      state.cash -= next.upgradeCost;
+      state.tier = next.tier;
+      refreshActingMarket();
+      pushNews({
+        outlet: '서울컬처데일리',
+        headline: `[확장] ${state.agencyName}, '${next.name}'(TIER ${next.tier}) 사옥 이전 및 규모 확장`,
+        lead: `해금 콘텐츠: ${next.unlocks}`,
+        reactions: [
+          { platform: 'THEQOO_STYLE', author_handle: '무명의 더쿠', tone: 'POSITIVE', text: '지하 단칸방에서 시작해서 여기까지 크네 진짜 대단하다.', likes: randInt(300, 2500) }
+        ]
+      });
+      saveState();
+      renderAll();
+      showToast(`축하합니다! ${next.name} (TIER ${next.tier})로 승급했습니다.`, 'success');
+    }
+
+    function createGroup() {
+      const name = document.getElementById('new-group-name')?.value.trim();
+      const memberIds = [...document.querySelectorAll('.grp-member-chk:checked')].map(el => el.value);
+      if (!name || memberIds.length < 2) {
+        showToast('그룹명과 2명 이상의 멤버를 선택하세요.', 'error');
+        return;
+      }
+      const members = state.artists.filter(a => memberIds.includes(a.id));
+      const highAmbitionCount = members.filter(m => m.hidden_traits.ambition >= 75).length;
+      const hasGoodLeader = members.some(m => m.hidden_traits.teamwork >= 70);
+      const chemistry = highAmbitionCount >= 2 && !hasGoodLeader ? '갈등 주의 (야망 충돌)' : hasGoodLeader ? '최상 (리더십 시너지)' : '안정적';
+
+      const grp = { id: uid('grp'), name, chemistry };
+      state.groups.push(grp);
+      members.forEach(m => { m.groupId = grp.id; m.status = 'ACTIVE'; });
+      state.achievements.hasDebut = true;
+      closeModal();
+      saveState();
+      renderAll();
+      showToast(`그룹 '${name}' (${members.length}인조) 결성 완료. 케미스트리: ${chemistry}`, 'success');
+    }
+
+    function acquireRival(rivalId) {
+      if (state.tier < 6) {
+        showToast('라이벌 기획사 M&A는 6단계(글로벌 메가 엔터)에서 해금됩니다.', 'error');
+        return;
+      }
+      const riv = state.rivals.find(r => r.id === rivalId);
+      if (!riv || riv.acquired) return;
+      if (state.cash < riv.valuation) {
+        showToast(`인수 자금 부족 (${formatKRW(riv.valuation)})`, 'error');
+        return;
+      }
+      state.cash -= riv.valuation;
+      riv.acquired = true;
+      state.reputation += 30_000;
+      pushNews({
+        outlet: '파이낸셜엔터',
+        headline: `[빅딜] ${state.agencyName}, ${riv.name} 전격 인수합병(M&A) 완료`,
+        lead: `${formatKRW(riv.valuation)} 규모의 대형 인수로 글로벌 엔터 제국 지배력을 더욱 강화했다.`,
+        reactions: []
+      });
+      saveState();
+      renderAll();
+      showToast(`${riv.name} 인수합병 완료! (명성 +30,000)`, 'success');
+    }
+
+    function pushNews(item) {
+      state.newsFeed.unshift({
+        date: `${state.year}.${String(state.month).padStart(2, '0')}`,
+        ...item
+      });
+      if (state.newsFeed.length > 25) state.newsFeed.pop();
+    }
+
+    /* =========================================================================
+       14. UI RENDERING (4-TAB DASHBOARD & MODALS)
+       ========================================================================= */
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap ${active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`;
+      });
+      renderMain();
+    }
+
+    function renderHeader() {
+      const t = AGENCY_TIERS[state.tier];
+      document.getElementById('hdr-agency-name').textContent = state.agencyName;
+      document.getElementById('hdr-tier-badge').textContent = `TIER ${state.tier} · ${t.name}`;
+      document.getElementById('hdr-date').textContent = `${state.year}년 ${state.month}월`;
+      document.getElementById('hdr-cash').textContent = formatKRW(state.cash);
+      document.getElementById('hdr-cash').className = `text-sm sm:text-base font-bold tabular-nums ${state.cash < 0 ? 'text-red-400' : 'text-ink'}`;
+      document.getElementById('hdr-rep').textContent = state.reputation.toLocaleString();
+      const modeLabels = { STANDARD: 'AI 표준 모드', SAVER: 'AI 절약 모드', LOCAL: '로컬 시뮬레이션' };
+      document.getElementById('hdr-api-status').textContent = modeLabels[state.settings.apiMode];
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderMain();
+    }
+
+    function renderMain() {
+      const root = document.getElementById('main-content');
+      const scrollY = window.scrollY;
+      if (activeTab === 'dashboard') root.innerHTML = renderDashboard();
+      else if (activeTab === 'artists') root.innerHTML = renderArtistsTab();
+      else if (activeTab === 'activities') root.innerHTML = renderActivitiesTab();
+      else if (activeTab === 'industry') root.innerHTML = renderIndustryTab();
+      window.scrollTo(0, scrollY);
+    }
+
+    function renderPortraitHtml(artist, sizeClass = 'w-14 h-14') {
+      const src = MediaDB.get(artist.visual.portrait_asset_id);
+      if (src) {
+        return `<img src="${src}" alt="${artist.stage_name}" class="${sizeClass} rounded object-cover border border-borderline bg-panel shrink-0" />`;
+      }
+      return `
+        <div class="${sizeClass} rounded border border-borderline bg-panel flex flex-col items-center justify-center shrink-0">
+          <span class="text-xs font-extrabold tracking-tight text-ink">${artist.stage_name.slice(0, 2)}</span>
+          <span class="text-[9px] text-muted uppercase">${artist.track === 'ACTOR' ? 'ACT' : 'IDL'}</span>
+        </div>
+      `;
+    }
+
+    /* --- TAB 1: DASHBOARD --- */
+    function renderDashboard() {
+      const t = AGENCY_TIERS[state.tier];
+      const next = state.tier < 6 ? AGENCY_TIERS[state.tier + 1] : null;
+      const upChk = checkTierUpgradeEligible();
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Left 2 Columns: Status & News/Community Feed -->
+          <div class="lg:col-span-2 space-y-5">
+            <!-- Agency Growth Card -->
+            <section class="bg-surface border border-borderline rounded-lg p-5">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-widest text-muted">AGENCY HEADQUARTERS</div>
+                  <h2 class="text-lg font-bold mt-0.5">TIER ${state.tier}. ${t.name}</h2>
+                  <p class="text-xs text-muted mt-1">소속 아티스트 ${state.artists.length}/${t.maxArtists}명 · 전속 PD ${state.inhousePds.length}/${t.maxPds}명 · 월 기본 유지비 ${formatKRW(t.fixedUpkeep)}</p>
+                </div>
+                ${next ? `
+                  <button onclick="upgradeAgencyTier()" class="px-3.5 py-2 rounded text-xs font-bold border transition ${upChk.ok ? 'bg-ink text-obsidian border-ink hover:bg-neutral-200' : 'bg-panel text-muted border-borderline cursor-not-allowed'}">
+                    TIER ${next.tier} 승급 (${formatKRW(next.upgradeCost)})
+                  </button>
+                ` : `<span class="px-3 py-1.5 rounded text-xs font-bold grade-SSS border">글로벌 최정상 달성</span>`}
+              </div>
+              ${next ? `
+                <div class="mt-4 pt-3 border-t border-borderline/70 text-xs text-muted flex flex-wrap gap-x-5 gap-y-1">
+                  <span>다음 목표: <strong class="text-ink">${next.name}</strong></span>
+                  <span>요구 명성: <strong class="text-ink">${state.reputation.toLocaleString()} / ${next.reqRep.toLocaleString()}</strong></span>
+                  <span>필수 업적: <strong class="text-ink">${next.reqText}</strong></span>
+                </div>
+              ` : ''}
+            </section>
+
+            <!-- Breaking News & Community Feed -->
+            <section class="bg-surface border border-borderline rounded-lg p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold tracking-tight">실시간 언론 속보 및 가상 커뮤니티 여론</h3>
+                <span class="text-[11px] text-muted">최신순</span>
+              </div>
+              <div class="space-y-4">
+                ${state.newsFeed.slice(0, 6).map(n => `
+                  <article class="p-4 rounded bg-panel/70 border border-borderline space-y-2.5">
+                    <div class="flex items-center justify-between text-[11px] text-muted">
+                      <span class="font-semibold text-neutral-300">${n.outlet}</span>
+                      <span>${n.date}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-ink leading-snug">${n.headline}</h4>
+                    <p class="text-xs text-neutral-300 leading-relaxed">${n.lead}</p>
+                    ${(n.reactions && n.reactions.length) ? `
+                      <div class="pt-2.5 border-t border-borderline/60 space-y-1.5">
+                        ${n.reactions.map(r => `
+                          <div class="text-xs flex items-start justify-between gap-3 bg-obsidian/60 px-3 py-2 rounded border border-borderline/50">
+                            <div>
+                              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-panel border border-borderline text-muted mr-1.5">${r.platform === 'THEQOO_STYLE' ? '더쿠' : r.platform === 'X_SNS' ? 'X' : '포럼'}</span>
+                              <span class="text-neutral-400 font-medium mr-1.5">${r.author_handle}</span>
+                              <span class="text-neutral-200">${r.text}</span>
+                            </div>
+                            <span class="text-[10px] text-muted shrink-0 tabular-nums">추천 ${r.likes}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </article>
+                `).join('')}
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Finance, Chart Top 10, Rival Calendar -->
+          <div class="space-y-5">
+            <!-- Monthly Finance -->
+            <section class="bg-surface border border-borderline rounded-lg p-5">
+              <h3 class="text-sm font-bold mb-3">최근 월간 재무 정산</h3>
+              <div class="grid grid-cols-3 gap-2 text-center mb-3">
+                <div class="p-2.5 rounded bg-panel border border-borderline">
+                  <div class="text-[10px] text-muted">수입</div>
+                  <div class="text-xs font-bold text-emerald-400 mt-0.5">${formatKRW(state.lastFinance.income)}</div>
+                </div>
+                <div class="p-2.5 rounded bg-panel border border-borderline">
+                  <div class="text-[10px] text-muted">지출</div>
+                  <div class="text-xs font-bold text-red-400 mt-0.5">${formatKRW(state.lastFinance.expense)}</div>
+                </div>
+                <div class="p-2.5 rounded bg-panel border border-borderline">
+                  <div class="text-[10px] text-muted">순이익</div>
+                  <div class="text-xs font-bold ${state.lastFinance.net >= 0 ? 'text-ink' : 'text-red-400'} mt-0.5">${formatKRW(state.lastFinance.net)}</div>
+                </div>
+              </div>
+              <div class="space-y-1 text-xs text-muted">
+                ${state.lastFinance.details.length ? state.lastFinance.details.map(d => `<div>· ${d}</div>`).join('') : '<div>다음 달 진행 시 첫 정산이 집계됩니다.</div>'}
+              </div>
+            </section>
+
+            <!-- Industry Chart Top 10 -->
+            <section class="bg-surface border border-borderline rounded-lg p-5">
+              <h3 class="text-sm font-bold mb-3">월간 통합 음원 차트 TOP 10</h3>
+              <div class="space-y-1.5">
+                ${state.chartTop10.map((c, i) => `
+                  <div class="flex items-center justify-between text-xs px-2.5 py-1.5 rounded ${c.isPlayer ? 'bg-ink/10 border border-ink/40' : 'bg-panel/50 border border-borderline/50'}">
+                    <div class="flex items-center gap-2.5 truncate">
+                      <span class="w-4 font-bold tabular-nums ${i < 3 ? 'text-amber-300' : 'text-muted'}">${i + 1}</span>
+                      <div class="truncate">
+                        <div class="font-semibold text-ink truncate">${c.title}</div>
+                        <div class="text-[10px] text-muted truncate">${c.artist} · ${c.agency}</div>
+                      </div>
+                    </div>
+                    <span class="text-[11px] font-bold tabular-nums text-muted">${c.score}pt</span>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+
+            <!-- Rival Comeback Calendar -->
+            <section class="bg-surface border border-borderline rounded-lg p-5">
+              <h3 class="text-sm font-bold mb-3">다음 달 라이벌 컴백 캘린더</h3>
+              <div class="space-y-2">
+                ${state.rivalCalendar.length ? state.rivalCalendar.map(rc => `
+                  <div class="p-2.5 rounded bg-panel border border-borderline text-xs flex items-center justify-between">
+                    <div>
+                      <div class="font-semibold text-ink">${rc.artist}</div>
+                      <div class="text-[10px] text-muted">${rc.agency}</div>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-obsidian border border-borderline text-amber-300">${rc.expectedTier}</span>
+                  </div>
+                `).join('') : '<div class="text-xs text-muted">다음 달 예정된 대형 컴백이 없습니다. (빈집털이 기회)</div>'}
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- TAB 2: ARTISTS & GROUPS --- */
+    function renderArtistsTab() {
+      const t = AGENCY_TIERS[state.tier];
+      const filtered = state.artists.filter(a => {
+        if (artistFilter === 'ALL') return true;
+        if (artistFilter === 'TRAINEE') return a.status === 'TRAINEE';
+        return a.track === artistFilter;
+      });
+
+      return `
+        <div class="space-y-6">
+          <!-- Scout Panel -->
+          <section class="bg-surface border border-borderline rounded-lg p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-sm font-bold">신인 스카우트 및 공개 오디션</h2>
+                <p class="text-xs text-muted mt-0.5">후보 3명을 먼저 확인한 뒤 원하는 원석만 영입합니다. 영입 시 실사 프로필 생성이 가능합니다.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="scout-track-sel" class="bg-panel border border-borderline rounded px-2.5 py-1.5 text-xs text-ink">
+                  <option value="IDOL">아이돌 / 가수 트랙</option>
+                  <option value="ACTOR">배우 트랙</option>
+                </select>
+                <button onclick="runScout(false, document.getElementById('scout-track-sel').value)" class="px-3 py-1.5 rounded bg-panel hover:bg-neutral-800 border border-borderline text-xs font-semibold">
+                  일반 스카우트 (${formatKRW(t.scoutCost)})
+                </button>
+                <button onclick="runScout(true, document.getElementById('scout-track-sel').value)" class="px-3 py-1.5 rounded bg-ink text-obsidian hover:bg-neutral-200 text-xs font-bold">
+                  대규모 공개 오디션 (${formatKRW(t.scoutCost * 3)})
+                </button>
+              </div>
+            </div>
+
+            ${state.scoutPool.length ? `
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                ${state.scoutPool.map(c => `
+                  <div class="p-4 rounded bg-panel border border-borderline flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm">${c.name} (${c.age}세)</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded border grade-${c.grade.current}">${c.grade.current}급</span>
+                      </div>
+                      <div class="text-[11px] text-muted mt-1">${c.track === 'ACTOR' ? '배우 지망' : '아이돌/가수 지망'} · 잠재력 <strong class="text-ink">${c.grade.potential}급</strong></div>
+                      <div class="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px] text-neutral-300">
+                        <div>비주얼: ${c.stats.common.visual}</div>
+                        <div>핵심평균: ${getCoreStatAvg(c)}</div>
+                        <div>멘탈: ${c.stats.common.mental}</div>
+                        <div>예능감: ${c.stats.common.variety}</div>
+                      </div>
+                      <div class="flex flex-wrap gap-1 mt-2.5">
+                        ${c.hidden_traits.keywords.map(k => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-obsidian border border-borderline text-muted">${k}</span>`).join('')}
+                      </div>
+                    </div>
+                    <button onclick="hireCandidate('${c.id}')" class="w-full py-2 rounded bg-ink text-obsidian text-xs font-bold hover:bg-neutral-200">
+                      영입하기 (계약금 ${formatKRW(GRADE_SIGNING_FEE[c.grade.current])})
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div class="text-xs text-muted py-3 text-center border border-dashed border-borderline rounded">오디션을 진행해 연습생 또는 신인 배우를 발굴하세요.</div>`}
+          </section>
+
+          <!-- Roster & Group Bar -->
+          <section class="bg-surface border border-borderline rounded-lg p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold">소속 아티스트 (${state.artists.length}/${t.maxArtists})</h2>
+                <div class="flex gap-1 ml-2">
+                  ${[['ALL','전체'],['IDOL','가수'],['ACTOR','배우'],['TRAINEE','연습생']].map(([k, lbl]) => `
+                    <button onclick="artistFilter='${k}'; renderMain();" class="px-2.5 py-1 rounded text-[11px] font-semibold border ${artistFilter === k ? 'bg-ink text-obsidian border-ink' : 'bg-panel text-muted border-borderline'}">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <button onclick="openGroupModal()" class="px-3 py-1.5 rounded bg-panel hover:bg-neutral-800 border border-borderline text-xs font-semibold">
+                그룹 결성 관리 (${state.groups.length}팀)
+              </button>
+            </div>
+
+            ${state.groups.length ? `
+              <div class="flex flex-wrap gap-2 mb-4">
+                ${state.groups.map(g => {
+                  const cnt = state.artists.filter(a => a.groupId === g.id).length;
+                  return `<div class="px-3 py-1.5 rounded bg-panel border border-borderline text-xs"><strong class="text-ink">${g.name}</strong> <span class="text-muted">(${cnt}인조 · ${g.chemistry})</span></div>`;
+                }).join('')}
+              </div>
+            ` : ''}
+
+            ${filtered.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                ${filtered.map(a => `
+                  <div onclick="openArtistModal('${a.id}')" class="p-4 rounded bg-panel hover:bg-neutral-800/80 border border-borderline cursor-pointer transition flex gap-3.5">
+                    ${renderPortraitHtml(a, 'w-16 h-20')}
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="font-bold text-sm truncate">${a.stage_name} <span class="text-xs font-normal text-muted">${a.name}</span></div>
+                        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded border grade-${a.grade.current}">${a.grade.current}</span>
+                      </div>
+                      <div class="text-[11px] text-muted mt-0.5">
+                        ${a.track === 'ACTOR' ? '배우' : '아이돌/가수'} · ${a.status === 'ACTIVE' ? '활동중' : '연습생'} · 잠재력 ${a.grade.potential}
+                      </div>
+                      <div class="grid grid-cols-3 gap-1 mt-2.5 text-[11px]">
+                        <div>핵심 <strong class="text-ink">${getCoreStatAvg(a)}</strong></div>
+                        <div>체력 <strong class="${a.stats.common.stamina < 35 ? 'text-red-400' : 'text-ink'}">${a.stats.common.stamina}</strong></div>
+                        <div>팬덤 <strong class="text-ink">${a.stats.common.fandom.toLocaleString()}</strong></div>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div class="text-xs text-muted py-8 text-center">해당 조건의 소속 아티스트가 없습니다.</div>`}
+          </section>
+        </div>
+      `;
+    }
+
+    function openArtistModal(artistId) {
+      const a = state.artists.find(x => x.id === artistId);
+      if (!a) return;
+      const canSSS = a.grade.current === 'SS' && getCoreStatAvg(a) >= 95 && a.historicAchieved;
+
+      const html = `
+        <div class="p-5 border-b border-borderline flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-bold px-2 py-0.5 rounded border grade-${a.grade.current}">${a.grade.current}급</span>
+            <h2 class="text-base sm:text-lg font-bold">${a.stage_name} <span class="text-sm font-normal text-muted">(${a.name}, ${a.age}세)</span></h2>
+          </div>
+          <button onclick="closeModal()" class="text-xs text-muted hover:text-ink px-2 py-1">닫기</button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-5">
+          <div class="flex flex-col sm:flex-row gap-5">
+            <!-- Portrait & Photo Controls -->
+            <div class="sm:w-44 shrink-0 space-y-2">
+              ${renderPortraitHtml(a, 'w-full h-56')}
+              <button onclick="generateArtistPortrait('${a.id}')" class="w-full py-1.5 rounded bg-ink text-obsidian text-xs font-bold hover:bg-neutral-200">AI 실사 프로필 생성</button>
+              <button onclick="triggerLocalUpload('${a.id}')" class="w-full py-1.5 rounded bg-panel border border-borderline text-xs font-semibold hover:bg-neutral-800">로컬 사진 업로드</button>
+            </div>
+
+            <!-- Stats & Contract -->
+            <div class="flex-1 space-y-4">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <div class="p-2.5 rounded bg-panel border border-borderline">트랙: <strong>${a.track === 'ACTOR' ? '배우' : '가수/아이돌'}</strong></div>
+                <div class="p-2.5 rounded bg-panel border border-borderline">잠재력: <strong>${a.grade.potential}급</strong></div>
+                <div class="p-2.5 rounded bg-panel border border-borderline">코어 팬덤: <strong>${a.stats.common.fandom.toLocaleString()}</strong></div>
+                <div class="p-2.5 rounded bg-panel border border-borderline">인지도: <strong>${a.stats.common.fame.toLocaleString()}</strong></div>
+                <div class="p-2.5 rounded bg-panel border border-borderline">체력 / 멘탈: <strong>${a.stats.common.stamina} / ${a.stats.common.mental}</strong></div>
+                <div class="p-2.5 rounded bg-panel border border-borderline">신뢰도: <strong>${a.contract.trust}/100</strong></div>
+              </div>
+
+              <!-- Detailed Stat Bars -->
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                ${[
+                  ['보컬', a.stats.music.vocal], ['댄스', a.stats.music.dance], ['랩', a.stats.music.rap],
+                  ['감정연기', a.stats.acting.expression], ['딕션', a.stats.acting.diction], ['몰입력', a.stats.acting.immersion],
+                  ['비주얼', a.stats.common.visual], ['예능감', a.stats.common.variety]
+                ].map(([lbl, val]) => `
+                  <div>
+                    <div class="flex justify-between mb-1"><span class="text-muted">${lbl}</span><span class="font-bold tabular-nums">${val}</span></div>
+                    <div class="h-1.5 rounded bg-obsidian overflow-hidden"><div class="h-full bg-ink" style="width:${val}%"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Training & Career Controls -->
+              <div class="p-3.5 rounded bg-panel border border-borderline space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="text-muted">월간 트레이닝 스케줄</span>
+                  <select onchange="setArtistTraining('${a.id}', this.value)" class="bg-obsidian border border-borderline rounded px-2.5 py-1 text-xs text-ink">
+                    ${[['BALANCED','균형 트레이닝'],['VOCAL','보컬 집중'],['DANCE','댄스 집중'],['ACTING','연기 집중'],['REST','휴식 (체력+25)']].map(([k, l]) => `<option value="${k}" ${a.training === k ? 'selected' : ''}>${l}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="text-[11px] text-muted">
+                  남은 계약: ${a.contract.months_left}개월 · 정산 ${a.contract.split_company}:${a.contract.split_artist} · 미상계 투자비 ${formatKRW(a.contract.debt_krw)}
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  ${a.status === 'TRAINEE' ? `<button onclick="debutArtist('${a.id}')" class="px-3 py-1.5 rounded bg-ink text-obsidian text-xs font-bold">공식 데뷔시키기</button>` : ''}
+                  ${canSSS ? `<button onclick="awakenSSS('${a.id}')" class="px-3 py-1.5 rounded grade-SSS border text-xs font-bold">SSS급 레전드 각성</button>` : ''}
+                  ${GRADES.indexOf(a.grade.current) >= 4 ? `<button onclick="retireToPD('${a.id}')" class="px-3 py-1.5 rounded bg-obsidian border border-borderline text-xs font-semibold hover:bg-neutral-800">은퇴 후 전속 PD 전직</button>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden Traits & Memory Log -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-3.5 rounded bg-panel border border-borderline">
+              <div class="text-xs font-bold mb-2">성향 키워드</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${a.hidden_traits.keywords.map(k => `<span class="text-[11px] px-2 py-0.5 rounded bg-obsidian border border-borderline text-neutral-300">${k}</span>`).join('')}
+              </div>
+            </div>
+            <div class="p-3.5 rounded bg-panel border border-borderline">
+              <div class="text-xs font-bold mb-2">서사 아카이브 (최근 기록)</div>
+              <div class="space-y-1 text-[11px] text-muted max-h-28 overflow-y-auto">
+                ${a.memory_log.length ? a.memory_log.slice(-5).reverse().map(m => `<div>· ${m}</div>`).join('') : '<div>아직 기록된 서사가 없습니다.</div>'}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    function setArtistTraining(artistId, val) {
+      const a = state.artists.find(x => x.id === artistId);
+      if (a) { a.training = val; saveState(); }
+    }
+
+    function triggerLocalUpload(artistId) {
+      pendingUploadArtistId = artistId;
+      document.getElementById('portrait-upload-input').click();
+    }
+
+    function openGroupModal() {
+      const soloPool = state.artists.filter(a => a.track !== 'ACTOR' && !a.groupId);
+      const html = `
+        <div class="p-5 border-b border-borderline flex items-center justify-between">
+          <h2 class="text-base font-bold">아이돌 그룹 결성</h2>
+          <button onclick="closeModal()" class="text-xs text-muted hover:text-ink">닫기</button>
+        </div>
+        <div class="p-5 space-y-4">
+          <div>
+            <label class="block text-xs text-muted mb-1">그룹명</label>
+            <input id="new-group-name" type="text" placeholder="예: AETHER, NOVA" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-sm text-ink" />
+          </div>
+          <div>
+            <div class="text-xs text-muted mb-2">멤버 선택 (2명 이상)</div>
+            <div class="space-y-1.5 max-h-48 overflow-y-auto">
+              ${soloPool.length ? soloPool.map(a => `
+                <label class="flex items-center justify-between p-2.5 rounded bg-panel border border-borderline text-xs cursor-pointer">
+                  <div class="flex items-center gap-2">
+                    <input type="checkbox" value="${a.id}" class="grp-member-chk" />
+                    <span class="font-semibold">${a.stage_name}</span>
+                    <span class="text-muted">(${a.grade.current}급 · 핵심 ${getCoreStatAvg(a)})</span>
+                  </div>
+                  <span class="text-[10px] text-muted">${a.hidden_traits.keywords[0]}</span>
+                </label>
+              `).join('') : '<div class="text-xs text-muted">그룹에 편성 가능한 미소속 가수/연습생이 없습니다.</div>'}
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="createGroup()" class="px-4 py-2 rounded bg-ink text-obsidian text-xs font-bold">그룹 결성 및 데뷔</button>
+          </div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    /* --- TAB 3: ACTIVITIES --- */
+    function renderActivitiesTab() {
+      const subBtns = [
+        ['music', '음반 제작'],
+        ['acting', '배우 작품 마켓'],
+        ['concert', '콘서트·투어'],
+        ['survival', '서바이벌 오디션']
+      ];
+      let body = '';
+      if (activeActivitySub === 'music') body = renderMusicActivity();
+      else if (activeActivitySub === 'acting') body = renderActingActivity();
+      else if (activeActivitySub === 'concert') body = renderConcertActivity();
+      else body = renderSurvivalActivity();
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap gap-2">
+            ${subBtns.map(([k, l]) => `
+              <button onclick="activeActivitySub='${k}'; renderMain();" class="px-4 py-2 rounded text-xs font-bold border ${activeActivitySub === k ? 'bg-ink text-obsidian border-ink' : 'bg-surface text-muted border-borderline hover:text-ink'}">${l}</button>
+            `).join('')}
+          </div>
+          ${body}
+        </div>
+      `;
+    }
+
+    function renderMusicActivity() {
+      const targetOptions = [
+        ...state.groups.map(g => `<option value="${g.id}">[그룹] ${g.name}</option>`),
+        ...state.artists.filter(a => a.track !== 'ACTOR').map(a => `<option value="${a.id}">[솔로] ${a.stage_name} (${a.grade.current}급)</option>`)
+      ];
+      const pdOptions = [
+        ...state.inhousePds.map(p => `<option value="in_${p.id}">[전속] ${p.name} (${p.grade}급 · 제작비 200만 원)</option>`),
+        ...EXTERNAL_PDS.filter(p => PRODUCER_COSTS[p.grade].reqTier <= state.tier && state.reputation >= PRODUCER_COSTS[p.grade].reqRep)
+          .map(p => `<option value="ext_${p.id}">[외부] ${p.name} (${p.grade}급 · ${formatKRW(PRODUCER_COSTS[p.grade].extFee)})</option>`)
+      ];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <section class="bg-surface border border-borderline rounded-lg p-5 space-y-4">
+            <h3 class="text-sm font-bold">신규 앨범·싱글 제작</h3>
+            <div>
+              <label class="block text-xs text-muted mb-1">아티스트 / 그룹</label>
+              <select id="music-target" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink">
+                ${targetOptions.length ? targetOptions.join('') : '<option value="">가수/연습생을 먼저 영입하세요</option>'}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">프로듀서 선택 (작품 등급 결정)</label>
+              <select id="music-pd" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink">
+                ${pdOptions.join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">마케팅·프로모션 예산</label>
+              <select id="music-mkt" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink">
+                <option value="0">최소 홍보 (0원)</option>
+                <option value="5000000">숏폼 챌린지·바이럴 (500만 원)</option>
+                <option value="30000000">쇼케이스·기획 기사 (3,000만 원)</option>
+                <option value="150000000">글로벌 대규모 프로모션 (1억 5,000만 원)</option>
+              </select>
+            </div>
+            <button onclick="produceMusic()" class="w-full py-2.5 rounded bg-ink text-obsidian text-xs font-bold hover:bg-neutral-200">앨범 발매 및 차트 진입</button>
+          </section>
+
+          <section class="lg:col-span-2 bg-surface border border-borderline rounded-lg p-5">
+            <h3 class="text-sm font-bold mb-3">발매 작품 아카이브</h3>
+            <div class="space-y-3">
+              ${state.works.length ? state.works.slice(0, 8).map(w => {
+                const img = MediaDB.get(w.jacket_asset_id);
+                return `
+                  <div class="p-3.5 rounded bg-panel border border-borderline flex gap-3.5">
+                    ${img ? `<img src="${img}" class="w-16 h-16 rounded object-cover border border-borderline shrink-0" />` : `<div class="w-16 h-16 rounded bg-obsidian border border-borderline flex items-center justify-center text-[10px] font-bold text-muted shrink-0">${w.work_grade}급</div>`}
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="font-bold text-sm truncate">${w.title} <span class="text-xs font-normal text-muted">· ${w.artistName}</span></div>
+                        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded border grade-${w.work_grade}">${w.work_grade}급</span>
+                      </div>
+                      <div class="text-xs text-muted mt-0.5">
+                        ${w.media_type === 'ALBUM_TITLE' ? `차트 ${w.chartRank}위 · ${w.pdName}` : `${w.genre} · ${w.metricText}`} · 정산 +${formatKRW(w.companyRev)}
+                      </div>
+                      ${w.critic_review ? `<div class="text-[11px] text-neutral-300 mt-1">평점 ${w.critic_review.score} — "${w.critic_review.one_liner}"</div>` : ''}
+                    </div>
+                    <button onclick="generateWorkJacket('${w.id}')" class="self-center px-2.5 py-1.5 rounded bg-obsidian border border-borderline text-[11px] font-semibold hover:bg-neutral-800 shrink-0">
+                      ${img ? '재생성' : 'AI 아트워크'}
+                    </button>
+                  </div>
+                `;
+              }).join('') : '<div class="text-xs text-muted py-8 text-center">아직 발매된 음반이나 작품이 없습니다.</div>'}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderActingActivity() {
+      const artistOpts = state.artists.map(a => `<option value="${a.id}">${a.stage_name} (${a.track === 'ACTOR' ? '배우' : '연기돌'} · 연기 ${Math.round((a.stats.acting.expression + a.stats.acting.diction + a.stats.acting.immersion)/3)})</option>`).join('');
+      return `
+        <section class="bg-surface border border-borderline rounded-lg p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-bold">분기별 드라마·영화 대본 마켓</h3>
+              <p class="text-xs text-muted mt-0.5">매 분기(1, 4, 7, 10월) 대본이 갱신됩니다. 아이돌의 연기돌 크로스오버 출연도 가능합니다.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${state.actingMarket.length ? state.actingMarket.map(s => `
+              <div class="p-4 rounded bg-panel border border-borderline space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm">${s.title}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded border grade-${s.directorGrade}">${s.directorGrade}급 감독</span>
+                </div>
+                <div class="text-xs text-muted">${s.formatLabel} · 배역 <strong class="text-ink">${s.roleLabel}</strong> · 권장 연기력 ${s.minActing}+</div>
+                <p class="text-xs text-neutral-300">${s.synopsis}</p>
+                <div class="flex gap-2">
+                  <select id="act-artist-${s.id}" class="flex-1 bg-obsidian border border-borderline rounded px-2.5 py-1.5 text-xs text-ink">
+                    ${artistOpts || '<option value="">소속 아티스트 없음</option>'}
+                  </select>
+                  <button onclick="executeActing('${s.id}')" class="px-3.5 py-1.5 rounded bg-ink text-obsidian text-xs font-bold shrink-0">오디션 지원</button>
+                </div>
+              </div>
+            `).join('') : '<div class="text-xs text-muted py-6">이번 분기 대본이 모두 소진되었습니다. 다음 분기에 갱신됩니다.</div>'}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderConcertActivity() {
+      const targetOpts = [
+        ...state.groups.map(g => `<option value="${g.id}">[그룹] ${g.name}</option>`),
+        ...state.artists.filter(a => a.track !== 'ACTOR').map(a => `<option value="${a.id}">[솔로] ${a.stage_name} (팬덤 ${a.stats.common.fandom.toLocaleString()})</option>`)
+      ].join('');
+
+      return `
+        <section class="bg-surface border border-borderline rounded-lg p-5 max-w-2xl space-y-4">
+          <div>
+            <h3 class="text-sm font-bold">단독 콘서트 및 월드투어 기획</h3>
+            <p class="text-xs text-muted mt-0.5">공연장 티어에 맞는 코어 팬덤을 확보해야 전석 매진과 높은 MD·생중계 수익을 거둘 수 있습니다.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-muted mb-1">출연 아티스트 / 그룹</label>
+              <select id="concert-target" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink">
+                ${targetOpts || '<option value="">출연 가능한 가수 없음</option>'}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">공연 회차</label>
+              <select id="concert-shows" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink">
+                <option value="1">1회 단독 공연</option>
+                <option value="2">2회 주말 공연</option>
+                <option value="3">3회 앙코르 투어</option>
+                <option value="5">5회 아시아/글로벌 투어</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">공연장 규모 선택</label>
+            <select id="concert-venue" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink">
+              ${Object.values(CONCERT_VENUES).map(v => `
+                <option value="${v.tier}" ${state.tier < v.reqTier ? 'disabled' : ''}>
+                  ${v.name} (${v.capacity.toLocaleString()}석 · 대관 ${formatKRW(v.rentalCost)} · 권장 팬덤 ${v.recFandom.toLocaleString()}명) ${state.tier < v.reqTier ? `[TIER ${v.reqTier} 잠금]` : ''}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+          <button onclick="executeConcert()" class="w-full py-2.5 rounded bg-ink text-obsidian text-xs font-bold hover:bg-neutral-200">티켓팅 오픈 및 공연 개최</button>
+        </section>
+      `;
+    }
+
+    function renderSurvivalActivity() {
+      const s = state.survivalSession;
+      if (!s) {
+        const pool = state.artists.filter(a => a.track !== 'ACTOR');
+        return `
+          <section class="bg-surface border border-borderline rounded-lg p-5 space-y-4">
+            <div>
+              <h3 class="text-sm font-bold">프로듀스 101 스타일 서바이벌 오디션 출전</h3>
+              <p class="text-xs text-muted mt-0.5">기획사 2단계 해금. 자사 연습생 1~5명을 출전시켜 5단계 경연과 편집 변수를 돌파하고 최종 11인 데뷔조에 도전하세요.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              ${pool.length ? pool.map(a => `
+                <label class="flex items-center justify-between p-3 rounded bg-panel border border-borderline text-xs cursor-pointer">
+                  <div class="flex items-center gap-2">
+                    <input type="checkbox" value="${a.id}" class="surv-pick" />
+                    <span class="font-semibold">${a.stage_name}</span>
+                  </div>
+                  <span class="text-[11px] font-bold px-1.5 py-0.5 rounded border grade-${a.grade.current}">${a.grade.current}</span>
+                </label>
+              `).join('') : '<div class="text-xs text-muted">출전 가능한 연습생/가수가 없습니다.</div>'}
+            </div>
+            <button onclick="startSurvival()" class="px-5 py-2.5 rounded bg-ink text-obsidian text-xs font-bold">서바이벌 시즌 출전 확정</button>
+          </section>
+        `;
+      }
+
+      const alive = s.contestants.filter(c => c.alive).sort((a, b) => a.rank - b.rank);
+      const players = s.contestants.filter(c => c.isPlayer);
+      return `
+        <section class="bg-surface border border-borderline rounded-lg p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-widest text-amber-400">SURVIVAL BROADCAST</div>
+              <h3 class="text-base font-bold">${s.finished ? '시즌 최종 종료' : SURVIVAL_ROUNDS[s.round].name}</h3>
+            </div>
+            <div class="flex gap-2">
+              ${!s.finished
+                ? `<button onclick="advanceSurvivalRound()" class="px-4 py-2 rounded bg-ink text-obsidian text-xs font-bold">이번 경연 방송 및 순위 발표</button>`
+                : `<button onclick="state.survivalSession=null; saveState(); renderMain();" class="px-4 py-2 rounded bg-panel border border-borderline text-xs font-bold">시즌 종료 및 닫기</button>`}
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded bg-panel border border-borderline space-y-1.5 text-xs">
+            <div class="font-bold text-ink">자사 출전 연습생 현황</div>
+            ${players.map(p => `
+              <div class="flex items-center justify-between">
+                <span>${p.name} (${p.grade}급) · <span class="text-amber-300">${p.editTag || '대기중'}</span></span>
+                <span class="font-bold ${p.alive ? 'text-emerald-400' : 'text-red-400'}">${p.rank}위 (${p.votes.toLocaleString()}표) ${p.alive ? '생존' : '탈락'}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          ${s.finished && s.scoutableEliminated.length ? `
+            <div class="p-3.5 rounded bg-panel border border-borderline space-y-2">
+              <div class="text-xs font-bold text-amber-300">화제의 타사·개인 탈락자 긴급 영입 시장 (12~35위)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${s.scoutableEliminated.slice(0, 4).map(r => `
+                  <div class="p-2.5 rounded bg-obsidian border border-borderline flex items-center justify-between text-xs">
+                    <div><strong>${r.name}</strong> (${r.grade}급 · ${r.rank}위 · 팬덤 ${r.coreFandom})</div>
+                    <button onclick="recruitSurvivalRival('${r.id}')" class="px-2.5 py-1 rounded bg-ink text-obsidian text-[11px] font-bold">영입 (${formatKRW(GRADE_SIGNING_FEE[r.grade])})</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="space-y-1 text-xs text-muted">
+            ${s.log.slice(0, 5).map(l => `<div>· ${l}</div>`).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    /* --- TAB 4: INDUSTRY & SETTINGS --- */
+    function renderIndustryTab() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Fixed 6 Rival Agencies -->
+          <section class="bg-surface border border-borderline rounded-lg p-5 space-y-3">
+            <h3 class="text-sm font-bold">고정 라이벌 기획사 생태계 (6개사)</h3>
+            <div class="space-y-2.5">
+              ${state.rivals.map(r => `
+                <div class="p-3.5 rounded bg-panel border border-borderline flex items-center justify-between gap-3">
+                  <div>
+                    <div class="font-bold text-sm">${r.name} ${r.acquired ? '<span class="text-[10px] text-emerald-400 ml-1">[자회사 편입]</span>' : ''}</div>
+                    <div class="text-xs text-muted mt-0.5">${r.specialty} · 대표 ${r.flagship}</div>
+                  </div>
+                  ${!r.acquired ? `
+                    <button onclick="acquireRival('${r.id}')" class="px-3 py-1.5 rounded text-[11px] font-bold border ${state.tier >= 6 ? 'bg-ink text-obsidian border-ink' : 'bg-obsidian text-muted border-borderline'}">
+                      M&A (${formatKRW(r.valuation)})
+                    </button>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Gemini API & Persistence Settings -->
+          <section class="bg-surface border border-borderline rounded-lg p-5 space-y-4">
+            <h3 class="text-sm font-bold">Gemini API 연동 및 데이터 관리</h3>
+            <div>
+              <label class="block text-xs text-muted mb-1">AI 동작 모드</label>
+              <select onchange="state.settings.apiMode=this.value; saveState(); renderHeader(); showToast('AI 모드가 변경되었습니다.', 'success');" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink">
+                <option value="LOCAL" ${state.settings.apiMode === 'LOCAL' ? 'selected' : ''}>로컬 시뮬레이션 모드 (오프라인 즉시 실행)</option>
+                <option value="SAVER" ${state.settings.apiMode === 'SAVER' ? 'selected' : ''}>AI 절약 모드 (영입·컴백·핵심 이벤트만 Gemini 호출)</option>
+                <option value="STANDARD" ${state.settings.apiMode === 'STANDARD' ? 'selected' : ''}>AI 표준 모드 (전체 서사 + 실사 프로필·자켓 생성)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">Gemini API Key (선택 입력 — 비워두면 환경 기본 키 사용)</label>
+              <div class="flex gap-2">
+                <input id="inp-api-key" type="password" value="${state.settings.apiKey || ''}" placeholder="AIza..." class="flex-1 bg-panel border border-borderline rounded px-3 py-2 text-xs text-ink" />
+                <button onclick="state.settings.apiKey=document.getElementById('inp-api-key').value.trim(); saveState(); showToast('API 키가 저장되었습니다.', 'success');" class="px-3.5 py-2 rounded bg-ink text-obsidian text-xs font-bold">저장</button>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-borderline space-y-2">
+              <div class="text-xs font-semibold">세이브 데이터 및 캐시</div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportSaveJSON()" class="px-3 py-1.5 rounded bg-panel border border-borderline text-xs font-semibold hover:bg-neutral-800">JSON 백업 복사</button>
+                <button onclick="openImportModal()" class="px-3 py-1.5 rounded bg-panel border border-borderline text-xs font-semibold hover:bg-neutral-800">백업 불러오기</button>
+                <button onclick="MediaDB.clear().then(()=>{ renderAll(); showToast('이미지 캐시가 초기화되었습니다.', 'info'); })" class="px-3 py-1.5 rounded bg-panel border border-borderline text-xs font-semibold hover:bg-neutral-800">이미지 캐시 비우기</button>
+                <button onclick="openResetConfirmModal()" class="px-3 py-1.5 rounded bg-red-950/60 border border-red-800 text-red-300 text-xs font-bold hover:bg-red-900/60">게임 초기화</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       15. MODAL UTILITIES & DATA EXPORT/IMPORT
+       ========================================================================= */
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      document.getElementById('modal-box').innerHTML = html;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+    }
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+    }
+
+    function openRenameModal() {
+      openModal(`
+        <div class="p-5 border-b border-borderline"><h2 class="text-base font-bold">기획사명 변경</h2></div>
+        <div class="p-5 space-y-4">
+          <input id="inp-rename" type="text" value="${state.agencyName}" class="w-full bg-panel border border-borderline rounded px-3 py-2 text-sm text-ink" />
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded bg-panel border border-borderline text-xs">취소</button>
+            <button onclick="const v=document.getElementById('inp-rename').value.trim(); if(v){state.agencyName=v; saveState(); renderAll();} closeModal();" class="px-4 py-2 rounded bg-ink text-obsidian text-xs font-bold">변경</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function exportSaveJSON() {
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(state);
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('세이브 JSON이 클립보드에 복사되었습니다.', 'success');
+    }
+
+    function openImportModal() {
+      openModal(`
+        <div class="p-5 border-b border-borderline"><h2 class="text-base font-bold">세이브 JSON 불러오기</h2></div>
+        <div class="p-5 space-y-3">
+          <textarea id="inp-import-json" rows="5" placeholder="복사한 JSON을 붙여넣으세요" class="w-full bg-panel border border-borderline rounded p-2.5 text-xs text-ink"></textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded bg-panel border border-borderline text-xs">취소</button>
+            <button onclick="try{ state = { ...createInitialState(), ...JSON.parse(document.getElementById('inp-import-json').value) }; saveState(); closeModal(); renderAll(); showToast('불러오기 완료', 'success'); }catch{ showToast('올바르지 않은 JSON 형식입니다.', 'error'); }" class="px-4 py-2 rounded bg-ink text-obsidian text-xs font-bold">불러오기</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openResetConfirmModal() {
+      openModal(`
+        <div class="p-5 border-b border-borderline"><h2 class="text-base font-bold text-red-400">게임 데이터 초기화</h2></div>
+        <div class="p-5 space-y-4">
+          <p class="text-xs text-neutral-300">모든 진행 상황과 보유 아티스트가 삭제되고 지하 단칸방(2026년 1월)부터 다시 시작합니다.</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded bg-panel border border-borderline text-xs">취소</button>
+            <button onclick="resetGame()" class="px-4 py-2 rounded bg-red-600 text-white text-xs font-bold">초기화 실행</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function resetGame() {
+      localStorage.removeItem('apex_agency_save_v1');
+      state = createInitialState();
+      refreshActingMarket();
+      refreshIndustryChart();
+      closeModal();
+      saveState();
+      renderAll();
+      showToast('새 게임이 시작되었습니다.', 'info');
+    }
+
+    // Local Portrait Upload Listener
+    document.getElementById('portrait-upload-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !pendingUploadArtistId) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const artist = state.artists.find(a => a.id === pendingUploadArtistId);
+        if (artist) {
+          const assetId = `portrait_${artist.id}`;
+          await MediaDB.save(assetId, reader.result);
+          artist.visual.portrait_asset_id = assetId;
+          saveState();
+          renderAll();
+          openArtistModal(artist.id);
+          showToast('프로필 사진이 등록되었습니다.', 'success');
+        }
+        e.target.value = '';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Close modal on backdrop click
+    document.getElementById('modal-root').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-root') closeModal();
+    });
+
+    // Boot Application
+    window.onload = async () => {
+      await MediaDB.init();
+      loadState();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
